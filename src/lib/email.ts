@@ -1,0 +1,537 @@
+import { Resend } from "resend";
+import { AppError } from "@/lib/errors";
+
+export interface EmailDeliveryResult {
+  sent: boolean;
+  emailId: string | null;
+  skippedReason?: string;
+  errorCode?:
+    | "TEST_MODE"
+    | "NOT_CONFIGURED"
+    | "EMAIL_CONFIG_ERROR"
+    | "DOMAIN_NOT_VERIFIED"
+    | "PROVIDER_ERROR";
+}
+
+interface SendEmailInput {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  idempotencyKey: string;
+  tags?: Array<{ name: string; value: string }>;
+}
+
+const LOCAL_HOSTNAMES = new Set([
+  "localhost",
+  "127.0.0.1",
+  "0.0.0.0",
+  "::1",
+  "[::1]",
+]);
+
+function isLocalHostname(hostname: string): boolean {
+  const normalized = hostname.toLowerCase();
+  return (
+    LOCAL_HOSTNAMES.has(normalized) || normalized.endsWith(".localhost")
+  );
+}
+
+function getResendClient(): Resend | null {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey || apiKey === "re_xxxxxxxxxxxxxxxxxxxxxxxxx") {
+    return null;
+  }
+  return new Resend(apiKey);
+}
+
+/**
+ * Resolves and validates the outbound sender address from `EMAIL_FROM`
+ * (falling back to legacy `RESEND_FROM_EMAIL` only if explicitly set in env).
+ * Never falls back to a hardcoded testing sender, and rejects Resend's testing
+ * address in production builds/environments.
+ */
+export function getEmailFromAddress(): string {
+  const configured =
+    process.env.EMAIL_FROM?.trim() || process.env.RESEND_FROM_EMAIL?.trim();
+
+  if (!configured) {
+    throw new AppError(
+      "Email sender is not configured. Set EMAIL_FROM in environment variables.",
+      500,
+      "EMAIL_CONFIG_ERROR"
+    );
+  }
+
+  if (configured.includes("yourdomain.com")) {
+    throw new AppError(
+      "EMAIL_FROM still contains a placeholder domain. Configure a real sender address.",
+      500,
+      "EMAIL_CONFIG_ERROR"
+    );
+  }
+
+  // Extract address portion if formatted as "Display Name <email@domain>"
+  const bracketMatch = configured.match(/<([^<>]+)>$/);
+  const addressPart = (bracketMatch ? bracketMatch[1] : configured).trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addressPart)) {
+    throw new AppError(
+      "EMAIL_FROM must be a valid email address or 'Name <email@domain>' format.",
+      500,
+      "EMAIL_CONFIG_ERROR"
+    );
+  }
+
+  if (
+    process.env.NODE_ENV === "production" &&
+    addressPart.toLowerCase().endsWith("@resend.dev")
+  ) {
+    throw new AppError(
+      "Production email delivery cannot use Resend's testing sender domain (@resend.dev). Configure EMAIL_FROM with your verified custom domain.",
+      500,
+      "EMAIL_CONFIG_ERROR"
+    );
+  }
+
+  return configured;
+}
+
+/**
+ * Optional local/sandbox routing strictly for non-production development when
+ * `RESEND_SANDBOX_TO` is explicitly configured alongside a `@resend.dev` sender.
+ */
+export function resolveSandboxDeliveryRecipient(intendedTo: string): {
+  recipient: string;
+  isSandboxRedirect: boolean;
+} {
+  if (process.env.NODE_ENV === "production") {
+    return {
+      recipient: intendedTo,
+      isSandboxRedirect: false,
+    };
+  }
+
+  const fromAddress = getEmailFromAddress().toLowerCase();
+  const sandboxTarget = process.env.RESEND_SANDBOX_TO?.trim();
+  if (
+    fromAddress.includes("@resend.dev") &&
+    sandboxTarget &&
+    sandboxTarget.includes("@") &&
+    sandboxTarget.toLowerCase() !== intendedTo.trim().toLowerCase()
+  ) {
+    return {
+      recipient: sandboxTarget,
+      isSandboxRedirect: true,
+    };
+  }
+  return {
+    recipient: intendedTo,
+    isSandboxRedirect: false,
+  };
+}
+
+/**
+ * Validates and normalizes `APP_URL` without falling back to localhost.
+ * In production (`NODE_ENV=production`), rejects localhost/loopback hosts
+ * and requires HTTPS so password reset links cannot point to localhost.
+ */
+export function getAppBaseUrl(): string {
+  const raw = process.env.APP_URL?.trim();
+  if (!raw) {
+    throw new AppError(
+      "APP_URL environment variable is required to generate application links.",
+      500,
+      "INVALID_APP_URL"
+    );
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new AppError(
+      "APP_URL must be a valid absolute HTTP/HTTPS URL.",
+      500,
+      "INVALID_APP_URL"
+    );
+  }
+
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new AppError(
+      "APP_URL must use http:// or https://.",
+      500,
+      "INVALID_APP_URL"
+    );
+  }
+
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new AppError(
+      "APP_URL must not contain credentials, query parameters, or fragments.",
+      500,
+      "INVALID_APP_URL"
+    );
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    if (isLocalHostname(parsed.hostname)) {
+      throw new AppError(
+        "APP_URL cannot point to localhost or a loopback address in production.",
+        500,
+        "INVALID_APP_URL"
+      );
+    }
+    if (parsed.protocol !== "https:") {
+      throw new AppError(
+        "APP_URL must use https:// in production.",
+        500,
+        "INVALID_APP_URL"
+      );
+    }
+  }
+
+  const cleanPath =
+    parsed.pathname === "/" ? "" : parsed.pathname.replace(/\/+$/, "");
+  return `${parsed.origin}${cleanPath}`;
+}
+
+export function buildResetPasswordUrl(
+  token: string,
+  options?: { mode?: "invite" }
+): string {
+  const baseUrl = getAppBaseUrl();
+  const targetUrl = new URL("reset-password", `${baseUrl}/`);
+  targetUrl.searchParams.set("token", token);
+  if (options?.mode === "invite") {
+    targetUrl.searchParams.set("mode", "invite");
+  }
+  return targetUrl.toString();
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function isRetryableStatus(statusCode: number | undefined): boolean {
+  return (
+    statusCode === 429 ||
+    (statusCode !== undefined && statusCode >= 500 && statusCode < 600)
+  );
+}
+
+async function sleep(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function sendTransactionalEmail(
+  input: SendEmailInput
+): Promise<EmailDeliveryResult> {
+  if (
+    process.env.NODE_ENV === "test" &&
+    process.env.ZYRA_TEST_USE_RESEND !== "1"
+  ) {
+    return {
+      sent: false,
+      emailId: null,
+      skippedReason: "Test environment",
+      errorCode: "TEST_MODE",
+    };
+  }
+
+  let from: string;
+  try {
+    from = getEmailFromAddress();
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Invalid sender configuration.";
+    console.error(`[email] Sender configuration error: ${message}`);
+    return {
+      sent: false,
+      emailId: null,
+      skippedReason: message,
+      errorCode: "EMAIL_CONFIG_ERROR",
+    };
+  }
+
+  const resend = getResendClient();
+  if (!resend) {
+    console.warn(
+      `[email] RESEND_API_KEY is not configured. Skipping send for "${input.subject}" (${input.idempotencyKey}).`
+    );
+    return {
+      sent: false,
+      emailId: null,
+      skippedReason: "RESEND_API_KEY is not configured",
+      errorCode: "NOT_CONFIGURED",
+    };
+  }
+
+  const maxAttempts = 3;
+  const { recipient, isSandboxRedirect } = resolveSandboxDeliveryRecipient(
+    input.to
+  );
+  const effectiveSubject = isSandboxRedirect
+    ? `[Sandbox → ${input.to}] ${input.subject}`
+    : input.subject;
+  const effectiveHtml = isSandboxRedirect
+    ? `<div style="margin:0 auto 12px;max-width:560px;padding:10px 14px;border-radius:6px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-family:Arial,Helvetica,sans-serif;font-size:12px;"><strong>Sandbox Test Delivery:</strong> Intended recipient was <code>${escapeHtml(input.to)}</code>, routed to <code>${escapeHtml(recipient)}</code> in local development.</div>${input.html}`
+    : input.html;
+  const effectiveText = isSandboxRedirect
+    ? `[Sandbox Test Delivery: Intended for ${input.to}]\n\n${input.text}`
+    : input.text;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const { data, error } = await resend.emails.send(
+        {
+          from,
+          to: [recipient],
+          subject: effectiveSubject,
+          html: effectiveHtml,
+          text: effectiveText,
+          tags: input.tags,
+        },
+        {
+          idempotencyKey: input.idempotencyKey.slice(0, 256),
+        }
+      );
+
+      if (!error) {
+        console.info(
+          `[email] Sent "${input.subject}" id=${data?.id ?? "unknown"}`
+        );
+        return {
+          sent: true,
+          emailId: data?.id ?? null,
+        };
+      }
+
+      const statusCode =
+        "statusCode" in error && typeof error.statusCode === "number"
+          ? error.statusCode
+          : undefined;
+
+      if (attempt < maxAttempts && isRetryableStatus(statusCode)) {
+        await sleep(300 * 2 ** (attempt - 1));
+        continue;
+      }
+
+      console.error(
+        `[email] Failed to send "${input.subject}": ${error.name} - ${error.message}`
+      );
+      const lowerMsg = error.message.toLowerCase();
+      const isDomainRestriction =
+        lowerMsg.includes("verify a domain") ||
+        lowerMsg.includes("only send testing emails") ||
+        lowerMsg.includes("not verified");
+      return {
+        sent: false,
+        emailId: null,
+        skippedReason: error.message,
+        errorCode: isDomainRestriction
+          ? "DOMAIN_NOT_VERIFIED"
+          : "PROVIDER_ERROR",
+      };
+    } catch (err) {
+      if (attempt < maxAttempts) {
+        await sleep(300 * 2 ** (attempt - 1));
+        continue;
+      }
+      const message = err instanceof Error ? err.message : "Network error";
+      console.error(
+        `[email] Network error sending "${input.subject}": ${message}`
+      );
+      return {
+        sent: false,
+        emailId: null,
+        skippedReason: message,
+        errorCode: "PROVIDER_ERROR",
+      };
+    }
+  }
+
+  return {
+    sent: false,
+    emailId: null,
+    skippedReason: "Exhausted retry attempts",
+    errorCode: "PROVIDER_ERROR",
+  };
+}
+
+function buildBrandedEmailShell(options: {
+  preheader: string;
+  heading: string;
+  greeting: string;
+  bodyParagraphs: string[];
+  ctaLabel: string;
+  ctaUrl: string;
+  footerNotice: string;
+}): string {
+  const safePreheader = escapeHtml(options.preheader);
+  const safeHeading = escapeHtml(options.heading);
+  const safeGreeting = escapeHtml(options.greeting);
+  const safeCtaLabel = escapeHtml(options.ctaLabel);
+  const safeCtaUrl = escapeHtml(options.ctaUrl);
+  const safeFooterNotice = escapeHtml(options.footerNotice);
+
+  const paragraphsHtml = options.bodyParagraphs
+    .map(
+      (p) =>
+        `<p style="margin:0 0 16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#334155;">${p}</p>`
+    )
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${safeHeading}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F5F7FA;font-family:Arial,Helvetica,sans-serif;color:#0F172A;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${safePreheader}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F7FA;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;">
+          <tr>
+            <td style="background-color:#1F3A5F;padding:20px 28px;border-bottom:3px solid #2A7F8E;">
+              <span style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#FFFFFF;">Zyra Workforce</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 28px 24px;">
+              <h1 style="margin:0 0 18px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;font-weight:700;color:#0F172A;">${safeHeading}</h1>
+              <p style="margin:0 0 14px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#334155;">${safeGreeting}</p>
+              ${paragraphsHtml}
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0;">
+                <tr>
+                  <td align="center" bgcolor="#1F3A5F" style="border-radius:6px;">
+                    <a href="${safeCtaUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:6px;background-color:#1F3A5F;">${safeCtaLabel}</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 8px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#64748B;">
+                If the button above does not work, copy and paste this link into your browser:
+              </p>
+              <p style="margin:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#1F3A5F;word-break:break-all;">
+                <a href="${safeCtaUrl}" style="color:#1F3A5F;text-decoration:underline;">${safeCtaUrl}</a>
+              </p>
+              <div style="border-top:1px solid #E2E8F0;padding-top:16px;">
+                <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#64748B;">${safeFooterNotice}</p>
+              </div>
+            </td>
+          </tr>
+        </table>
+        <p style="margin:16px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#94A3B8;">
+          &copy; ${new Date().getUTCFullYear()} Zyra Workforce &bull; Automated Account Security Notification
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+export async function sendAccountInvitationEmail(params: {
+  recipientEmail: string;
+  recipientName: string;
+  roleLabel: string;
+  departmentLabel: string;
+  inviteToken: string;
+  tokenRecordId: string;
+}): Promise<EmailDeliveryResult> {
+  const setupUrl = buildResetPasswordUrl(params.inviteToken, { mode: "invite" });
+
+  const safeRole = escapeHtml(params.roleLabel);
+  const safeDept = escapeHtml(params.departmentLabel);
+
+  const html = buildBrandedEmailShell({
+    preheader:
+      "Activate your Zyra Workforce account by setting a password within 48 hours.",
+    heading: "Activate your Zyra Workforce account",
+    greeting: `Hello ${params.recipientName},`,
+    bodyParagraphs: [
+      `An administrator has provisioned your Zyra Workforce account as <strong>${safeRole}</strong> (${safeDept}).`,
+      "Complete onboarding by setting your password using the button below. This link will expire in <strong>48 hours</strong> and can only be used once.",
+    ],
+    ctaLabel: "Set Password & Activate Account",
+    ctaUrl: setupUrl,
+    footerNotice:
+      "If you were not expecting an invitation to Zyra Workforce, you can safely ignore this email.",
+  });
+
+  const text = [
+    "Zyra Workforce — Account Activation",
+    "",
+    `Hello ${params.recipientName},`,
+    "",
+    `An administrator has created your account as ${params.roleLabel} (${params.departmentLabel}).`,
+    "Complete onboarding by setting your password using the secure link below.",
+    "Security notice: This link expires in 48 hours and can only be used once.",
+    "",
+    setupUrl,
+    "",
+    "If you were not expecting an invitation to Zyra Workforce, you can safely ignore this email.",
+  ].join("\n");
+
+  return sendTransactionalEmail({
+    to: params.recipientEmail,
+    subject: "Activate your Zyra Workforce account",
+    html,
+    text,
+    idempotencyKey: `account-invite/${params.tokenRecordId}`,
+    tags: [{ name: "category", value: "account_invite" }],
+  });
+}
+
+export async function sendPasswordResetEmail(params: {
+  recipientEmail: string;
+  recipientName: string;
+  resetToken: string;
+  tokenRecordId: string;
+}): Promise<EmailDeliveryResult> {
+  const resetUrl = buildResetPasswordUrl(params.resetToken);
+
+  const html = buildBrandedEmailShell({
+    preheader:
+      "Reset your Zyra Workforce password. This single-use link expires in 60 minutes.",
+    heading: "Reset your password",
+    greeting: `Hello ${params.recipientName},`,
+    bodyParagraphs: [
+      "We received a request to reset the password for your Zyra Workforce account.",
+      "Click the button below to choose a new password. For your security, this link <strong>expires in 60 minutes</strong> and can only be used once.",
+    ],
+    ctaLabel: "Reset Password",
+    ctaUrl: resetUrl,
+    footerNotice:
+      "If you did not request a password reset, you can safely ignore this email. Your current password will remain unchanged.",
+  });
+
+  const text = [
+    "Zyra Workforce — Password Reset",
+    "",
+    `Hello ${params.recipientName},`,
+    "",
+    "We received a request to reset the password for your Zyra Workforce account.",
+    "Use the link below to choose a new password:",
+    "",
+    resetUrl,
+    "",
+    "Security notice: This link expires in 60 minutes and can only be used once.",
+    "If you did not request a password reset, you can safely ignore this email. Your password will remain unchanged.",
+  ].join("\n");
+
+  return sendTransactionalEmail({
+    to: params.recipientEmail,
+    subject: "Reset your Zyra Workforce password",
+    html,
+    text,
+    idempotencyKey: `password-reset/${params.tokenRecordId}`,
+    tags: [{ name: "category", value: "password_reset" }],
+  });
+}

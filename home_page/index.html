@@ -1,0 +1,2445 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zyra Solutions | IT and Business Solutions</title>
+    <meta name="description"
+        content="Enterprise cloud architecture, managed IT infrastructure, and Zyra's department-based employee management, attendance, and work tracking portal.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Zyra Solutions">
+    <meta property="og:title" content="Zyra Solutions | Enterprise IT Infrastructure & Workforce Operations">
+    <meta property="og:description"
+        content="Enterprise cloud architecture, managed IT infrastructure, and Zyra's department-based employee management, attendance, and work tracking portal.">
+    <meta property="og:image" content="/images/zyra-og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt"
+        content="Zyra Solutions — Reliable IT Systems, Cloud Infrastructure, and Department-Based Workforce Operations">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Zyra Solutions | Enterprise IT Infrastructure & Workforce Operations">
+    <meta name="twitter:description"
+        content="Enterprise cloud architecture, managed IT infrastructure, and Zyra's department-based employee management, attendance, and work tracking portal.">
+    <meta name="twitter:image" content="/images/zyra-og-image.png">
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231F3A5F'/%3E%3Cpath d='M9 10h14L11 22h12' fill='none' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:wght@600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-white: #FFFFFF;
+            --bg-light: #F5F7FA;
+            --text-heading: #0F172A;
+            --text-body: #475569;
+            --navy: #1F3A5F;
+            --navy-dark: #162B47;
+            --teal: #2A7F8E;
+            --border: #E2E8F0;
+            --space-md: 24px;
+            --space-lg: 48px;
+            --space-xl: 80px;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 88px;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 16px;
+            line-height: 1.65;
+            color: var(--text-body);
+            background-color: var(--bg-white);
+            overflow-x: clip;
+        }
+
+        h1,
+        h2,
+        h3,
+        p,
+        ul,
+        ol,
+        dl,
+        dt,
+        dd,
+        figure,
+        blockquote {
+            margin: 0;
+        }
+
+        h1,
+        h2 {
+            font-family: "Source Serif 4", Georgia, serif;
+            color: var(--text-heading);
+            font-weight: 700;
+            letter-spacing: -0.015em;
+        }
+
+        h3 {
+            font-size: 20px;
+            line-height: 1.35;
+            font-weight: 600;
+            color: var(--text-heading);
+        }
+
+        a {
+            color: var(--navy);
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        a:hover {
+            color: var(--navy-dark);
+        }
+
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--navy);
+            outline-offset: 2px;
+            border-radius: 4px;
+        }
+
+        svg {
+            display: block;
+        }
+
+        .container {
+            max-width: 1160px;
+            margin: 0 auto;
+            padding: 0 var(--space-md);
+        }
+
+        .skip-link {
+            position: absolute;
+            left: -9999px;
+            top: 0;
+            background-color: var(--navy);
+            color: #FFFFFF;
+            padding: 10px 16px;
+            font-weight: 600;
+            border-radius: 4px;
+            z-index: 200;
+        }
+
+        .skip-link:focus {
+            left: 16px;
+            top: 16px;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--navy);
+            color: #FFFFFF;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--navy-dark);
+            color: #FFFFFF;
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-white);
+            color: var(--navy);
+            border-color: var(--navy);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--bg-light);
+            color: var(--navy-dark);
+        }
+
+        .btn-white {
+            background-color: #FFFFFF;
+            color: var(--navy);
+        }
+
+        .btn-white:hover {
+            background-color: var(--bg-light);
+            color: var(--navy-dark);
+        }
+
+        .btn-sm {
+            padding: 9px 18px;
+            font-size: 15px;
+        }
+
+        /* Sections */
+        .section {
+            padding: 56px 0;
+        }
+
+        .section-band {
+            background-color: var(--bg-light);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-header {
+            max-width: 640px;
+            margin-bottom: var(--space-lg);
+        }
+
+        .section-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--teal);
+            margin-bottom: 8px;
+        }
+
+        .section-band .section-label {
+            color: var(--navy);
+        }
+
+        .section-title {
+            font-size: 28px;
+            line-height: 1.25;
+            margin-bottom: 12px;
+        }
+
+        .section-intro {
+            font-size: 17px;
+            color: var(--text-body);
+        }
+
+        /* Top bar */
+        .top-bar {
+            display: none;
+            background-color: var(--bg-light);
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            color: var(--text-body);
+        }
+
+        .top-bar-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 38px;
+            gap: 16px;
+        }
+
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .top-bar-left a {
+            color: var(--text-body);
+        }
+
+        .top-bar-left a:hover {
+            color: var(--navy);
+            text-decoration: underline;
+        }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background-color: var(--bg-white);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 74px;
+            gap: 16px;
+        }
+
+        .brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-heading);
+            font-size: 19px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .brand:hover {
+            color: var(--text-heading);
+        }
+
+        .desktop-nav {
+            display: none;
+            align-items: center;
+            gap: 32px;
+        }
+
+        .nav-links {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .nav-links a {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-body);
+            padding: 8px 4px;
+        }
+
+        .nav-links a:hover {
+            color: var(--navy);
+        }
+
+        .nav-links a.is-active,
+        .nav-links a[aria-current="location"] {
+            color: var(--navy);
+        }
+
+        .nav-links a.is-active::after,
+        .nav-links a[aria-current="location"]::after {
+            content: "";
+            position: absolute;
+            left: 4px;
+            right: 4px;
+            bottom: 0;
+            height: 2px;
+            border-radius: 2px;
+            background-color: var(--teal);
+        }
+
+        .mobile-nav-list a.is-active,
+        .mobile-nav-list a[aria-current="location"] {
+            color: var(--navy);
+            font-weight: 700;
+            border-left: 3px solid var(--teal);
+            padding-left: 10px;
+        }
+
+        .header-cta {
+            display: none;
+        }
+
+        /* mobile menu */
+        .menu-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            background-color: var(--bg-white);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-heading);
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .menu-button:hover {
+            background-color: var(--bg-light);
+        }
+
+        .menu-button .icon-close {
+            display: none;
+        }
+
+        .menu-button[aria-expanded="true"] .icon-open {
+            display: none;
+        }
+
+        .menu-button[aria-expanded="true"] .icon-close {
+            display: block;
+        }
+
+        .mobile-nav {
+            display: none;
+            background-color: var(--bg-white);
+            border-top: 1px solid var(--border);
+            padding: 16px var(--space-md) 24px;
+        }
+
+        .mobile-nav.is-open {
+            display: block;
+        }
+
+        .mobile-nav-list {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-bottom: 16px;
+        }
+
+        .mobile-nav-list a {
+            display: block;
+            padding: 10px 8px;
+            font-weight: 600;
+            color: var(--text-heading);
+            border-radius: 4px;
+        }
+
+        .mobile-nav-list a:hover {
+            background-color: var(--bg-light);
+            color: var(--navy);
+        }
+
+        .mobile-nav-cta {
+            width: 100%;
+        }
+
+        /* Hero */
+        .hero {
+            padding: 56px 0;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 40px;
+            align-items: center;
+        }
+
+        .hero-title {
+            font-size: 36px;
+            line-height: 1.18;
+            margin-bottom: 16px;
+        }
+
+        .hero-text {
+            font-size: 17px;
+            max-width: 58ch;
+            margin-bottom: 24px;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .hero-trust {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 24px;
+        }
+
+        .hero-trust li {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-heading);
+        }
+
+        .hero-trust svg {
+            color: var(--teal);
+            flex-shrink: 0;
+        }
+
+        /* Hero diagram */
+        .hero-diagram {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: var(--bg-white);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            overflow: visible;
+        }
+
+        .diagram-stage {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            padding: 6px;
+        }
+
+        .diagram-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .diagram-lines {
+            display: none;
+        }
+
+        .diagram-hub {
+            position: relative;
+            z-index: 1;
+            order: -1;
+            grid-column: 1 / -1;
+            justify-self: center;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 10px 16px;
+            border: 1px solid var(--navy);
+            border-radius: 6px;
+            background-color: var(--navy);
+            color: var(--bg-white);
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .diagram-hub:hover {
+            background-color: var(--navy-dark);
+        }
+
+        .diagram-hub-label {
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.2;
+            color: var(--bg-white);
+        }
+
+        .diagram-node {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+            padding: 10px;
+            text-align: left;
+            background-color: var(--bg-white);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-body);
+            cursor: pointer;
+            transform-origin: center;
+            transition: border-color 0.2s ease, background-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        /* Enlarge active and keyboard-focused nodes without layout shift */
+        .diagram-node.is-active,
+        .diagram-node:focus-visible {
+            z-index: 2;
+            border-color: var(--navy);
+            background-color: var(--bg-light);
+            transform: scale(1.04);
+        }
+
+        /* Apply hover scale only on hover-capable pointers */
+        @media (hover: hover) {
+            .diagram-node:hover {
+                z-index: 2;
+                border-color: var(--navy);
+                background-color: var(--bg-light);
+                transform: scale(1.04);
+                box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+            }
+        }
+
+        .diagram-stage.has-active .diagram-node:not(.is-active) {
+            opacity: 0.6;
+        }
+
+        .diagram-node-icon {
+            color: var(--navy);
+            margin-bottom: 2px;
+        }
+
+        .diagram-node[data-service="cloud"] .diagram-node-icon,
+        .diagram-node[data-service="support"] .diagram-node-icon {
+            color: var(--teal);
+        }
+
+        .diagram-node-title {
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.25;
+            color: var(--text-heading);
+        }
+
+        .diagram-node-desc {
+            font-size: 12px;
+            line-height: 1.4;
+            color: var(--text-body);
+        }
+
+        .diagram-line {
+            stroke: var(--border);
+            stroke-width: 1.5;
+            transition: stroke 0.2s ease, stroke-width 0.2s ease;
+        }
+
+        .diagram-line.is-active {
+            stroke: var(--navy);
+            stroke-width: 2.25;
+        }
+
+        .diagram-dot {
+            fill: var(--teal);
+            opacity: 0;
+        }
+
+        .diagram-panel {
+            background-color: var(--bg-white);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            min-height: 196px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .diagram-panel-body {
+            transition: opacity 0.15s ease;
+        }
+
+        .diagram-panel-body.is-fading {
+            opacity: 0;
+        }
+
+        .diagram-panel-empty {
+            font-size: 15px;
+            color: var(--text-body);
+        }
+
+        .diagram-panel-title {
+            font-family: "Source Sans 3", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-size: 18px;
+            line-height: 1.3;
+            font-weight: 600;
+            color: var(--text-heading);
+            margin-bottom: 6px;
+        }
+
+        .diagram-panel-desc {
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text-body);
+            margin-bottom: 10px;
+        }
+
+        .diagram-panel-list {
+            list-style: disc;
+            padding-left: 18px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 13px;
+            line-height: 1.4;
+            color: var(--text-heading);
+        }
+
+        .diagram-panel-link {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--navy);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .diagram-panel-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Stats strip */
+        .stats-strip {
+            background-color: var(--bg-light);
+            border-top: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            padding: 32px 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 4px;
+        }
+
+        .stat-value {
+            font-family: "Source Serif 4", Georgia, serif;
+            font-size: 30px;
+            font-weight: 700;
+            line-height: 1.15;
+            color: var(--navy);
+        }
+
+        .stat-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-body);
+        }
+
+        /* Services */
+        .services-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--space-md);
+        }
+
+        .service-card {
+            background-color: var(--bg-white);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: var(--space-md);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .service-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+        }
+
+        .icon-line {
+            color: var(--navy);
+        }
+
+        .service-link {
+            margin-top: auto;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--navy);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .service-link:hover {
+            text-decoration: underline;
+        }
+
+        /* About */
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--space-lg);
+            align-items: start;
+        }
+
+        .about-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .values-list {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .value-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: var(--bg-white);
+        }
+
+        .value-item svg {
+            color: var(--teal);
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .value-item h3 {
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        /* Why Choose Us */
+        .why-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--space-md);
+        }
+
+        .why-card {
+            background-color: var(--bg-white);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: var(--space-md);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .why-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+        }
+
+        .why-card svg {
+            color: var(--navy);
+            margin-bottom: 14px;
+        }
+
+        .why-card h3 {
+            margin-bottom: 8px;
+        }
+
+        /* How We Work */
+        .process-list {
+            list-style: none;
+            padding: 0;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--space-md);
+        }
+
+        .process-step {
+            position: relative;
+            padding: var(--space-md);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: var(--bg-white);
+        }
+
+        .process-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: var(--navy);
+            color: #FFFFFF;
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        .process-step h3 {
+            margin-bottom: 8px;
+        }
+
+        /* Testimonials */
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--space-md);
+        }
+
+        .testimonial-card {
+            background-color: var(--bg-white);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: var(--space-md);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 20px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .testimonial-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+        }
+
+        .testimonial-quote {
+            color: var(--text-heading);
+            font-size: 16px;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .avatar-initials {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--bg-light);
+            border: 1px solid var(--border);
+            color: var(--navy);
+            font-size: 14px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .author-name {
+            font-weight: 600;
+            color: var(--text-heading);
+            font-size: 15px;
+        }
+
+        .author-role {
+            font-size: 14px;
+            color: var(--text-body);
+        }
+
+        /* CTA band */
+        .cta-band {
+            background: linear-gradient(135deg, #1F3A5F 0%, #284A76 100%);
+            color: #FFFFFF;
+            padding: 64px 0;
+        }
+
+        .cta-inner {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 24px;
+        }
+
+        .cta-band h2 {
+            color: #FFFFFF;
+            font-size: 30px;
+            line-height: 1.25;
+            margin-bottom: 8px;
+        }
+
+        .cta-band p {
+            color: #E2E8F0;
+            font-size: 17px;
+            max-width: 56ch;
+        }
+
+        /* Contact */
+        .contact-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: var(--space-lg);
+            align-items: start;
+        }
+
+        .contact-form {
+            background-color: var(--bg-white);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: var(--space-md);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-field label {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-heading);
+        }
+
+        .form-field input,
+        .form-field textarea {
+            width: 100%;
+            padding: 10px 12px;
+            font-family: inherit;
+            font-size: 16px;
+            color: var(--text-heading);
+            background-color: var(--bg-white);
+            border: 1px solid #CBD5E1;
+            border-radius: 6px;
+            transition: border-color 0.2s ease;
+        }
+
+        .form-field textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        .form-field input[aria-invalid="true"],
+        .form-field textarea[aria-invalid="true"] {
+            border-color: #B91C1C;
+        }
+
+        .field-error {
+            font-size: 14px;
+            color: #B91C1C;
+        }
+
+        .field-error:empty {
+            display: none;
+        }
+
+        .form-success {
+            display: none;
+            padding: 14px 16px;
+            border-radius: 6px;
+            border: 1px solid var(--teal);
+            background-color: var(--bg-light);
+            color: var(--text-heading);
+            font-weight: 500;
+        }
+
+        .form-success.is-visible {
+            display: block;
+        }
+
+        .contact-details {
+            background-color: var(--bg-light);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: var(--space-md);
+        }
+
+        .contact-details h3 {
+            margin-bottom: 16px;
+        }
+
+        .details-list {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .detail-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .detail-row svg {
+            color: var(--navy);
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .detail-row dt {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-body);
+        }
+
+        .detail-row dd {
+            color: var(--text-heading);
+            font-weight: 500;
+        }
+
+        /* Footer */
+        .site-footer {
+            background-color: var(--navy);
+            color: #E2E8F0;
+            padding: 56px 0 32px;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 32px;
+            padding-bottom: 32px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .footer-brand {
+            font-family: "Source Serif 4", Georgia, serif;
+            font-size: 20px;
+            font-weight: 700;
+            color: #FFFFFF;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        .footer-desc {
+            font-size: 15px;
+            max-width: 34ch;
+            color: #CBD5E1;
+        }
+
+        .footer-heading {
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #FFFFFF;
+            margin-bottom: 12px;
+        }
+
+        .footer-list {
+            list-style: none;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 15px;
+        }
+
+        .footer-list a {
+            color: #CBD5E1;
+        }
+
+        .footer-list a:hover {
+            color: #FFFFFF;
+            text-decoration: underline;
+        }
+
+        .footer-bottom {
+            padding-top: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            font-size: 14px;
+            color: #CBD5E1;
+        }
+
+        .footer-legal {
+            display: flex;
+            gap: 20px;
+        }
+
+        .footer-legal a {
+            color: #CBD5E1;
+        }
+
+        .footer-legal a:hover {
+            color: #FFFFFF;
+        }
+
+        /* Scroll reveal */
+        .reveal-item {
+            opacity: 0;
+            transform: translateY(14px);
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+
+        .reveal-item.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (min-width: 640px) {
+
+            .services-grid,
+            .why-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .footer-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .footer-bottom {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .top-bar {
+                display: block;
+            }
+
+            .section {
+                padding: 84px 0;
+            }
+
+            .section-title {
+                font-size: 32px;
+            }
+
+            .hero {
+                padding: 80px 0;
+            }
+
+            .hero-title {
+                font-size: 46px;
+            }
+
+            .hero-grid {
+                grid-template-columns: 1.15fr 0.85fr;
+                gap: 48px;
+            }
+
+            .hero-diagram {
+                padding: 16px;
+            }
+
+            .diagram-stage {
+                gap: 14px 16px;
+                padding: 10px;
+            }
+
+            .diagram-lines {
+                display: block;
+            }
+
+            .diagram-hub {
+                order: 0;
+            }
+
+            .diagram-node {
+                padding: 12px;
+            }
+
+            /* Use 1.08 scale on desktop where nodes have wider spacing */
+            .diagram-node.is-active,
+            .diagram-node:focus-visible {
+                transform: scale(1.08);
+            }
+
+            .diagram-node-title {
+                font-size: 14px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 0;
+            }
+
+            .stat-item {
+                padding: 0 24px;
+                border-right: 1px solid var(--border);
+            }
+
+            .stat-item:first-child {
+                padding-left: 0;
+            }
+
+            .stat-item:last-child {
+                border-right: 0;
+                padding-right: 0;
+            }
+
+            .about-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .process-list {
+                grid-template-columns: repeat(4, 1fr);
+                position: relative;
+            }
+
+            .process-list::before {
+                content: "";
+                position: absolute;
+                top: 42px;
+                left: 12%;
+                right: 12%;
+                height: 1px;
+                background-color: var(--border);
+                z-index: 0;
+            }
+
+            .process-step {
+                z-index: 1;
+            }
+
+            .testimonials-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .cta-inner {
+                flex-direction: row;
+                align-items: center;
+            }
+
+            .contact-grid {
+                grid-template-columns: 1.15fr 0.85fr;
+            }
+        }
+
+        @media (min-width: 960px) {
+
+            .menu-button,
+            .mobile-nav {
+                display: none !important;
+            }
+
+            .desktop-nav,
+            .header-cta {
+                display: inline-flex;
+            }
+
+            .services-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .why-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .footer-grid {
+                grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+            }
+        }
+
+        /* Desktop hover scale for pointer devices only */
+        @media (min-width: 768px) and (hover: hover) {
+            .diagram-node:hover {
+                transform: scale(1.08);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html {
+                scroll-behavior: auto;
+            }
+
+            *,
+            *::before,
+            *::after {
+                transition-duration: 0.01ms !important;
+            }
+
+            .reveal-item {
+                opacity: 1;
+                transform: none;
+            }
+
+            /* Drop node scaling under reduced motion */
+            .diagram-node:hover,
+            .diagram-node:focus-visible,
+            .diagram-node.is-active {
+                transform: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <!-- Top bar -->
+    <div class="top-bar">
+        <div class="container top-bar-inner">
+            <!-- Placeholder: replace email and working hours if needed -->
+            <div class="top-bar-left">
+                <a href="tel:+919032742059">+91 90327 42059</a>
+                <a href="mailto:sahilpandit590@gmail.com">sahilpandit590@gmail.com</a>
+            </div>
+            <div>Mon–Fri, 9:00 AM – 5:30 PM IST</div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="#home">
+                <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                    <rect width="28" height="28" rx="6" fill="#1F3A5F" />
+                    <path d="M8 9H20L9 19H20" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                </svg>
+                <span>Zyra Solutions</span>
+            </a>
+
+            <nav class="desktop-nav" aria-label="Main navigation">
+                <ul class="nav-links">
+                    <li><a href="#home" aria-current="location" class="is-active">Home</a></li>
+                    <li><a href="#services">Services</a></li>
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ul>
+            </nav>
+
+            <a class="btn btn-primary btn-sm header-cta" href="/login">Employee Portal</a>
+
+            <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="mobile-nav"
+                aria-label="Open menu">
+                <svg class="icon-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                    <line x1="4" y1="7" x2="20" y2="7" />
+                    <line x1="4" y1="12" x2="20" y2="12" />
+                    <line x1="4" y1="17" x2="20" y2="17" />
+                </svg>
+                <svg class="icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                </svg>
+            </button>
+        </div>
+
+        <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile navigation" hidden>
+            <ul class="mobile-nav-list">
+                <li><a href="#home" aria-current="location" class="is-active">Home</a></li>
+                <li><a href="#services">Services</a></li>
+                <li><a href="#about">About</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+            <a class="btn btn-primary mobile-nav-cta" href="/login">Employee Portal</a>
+        </nav>
+    </header>
+
+    <main id="main-content">
+        <!-- Hero -->
+        <section class="hero" id="home" aria-labelledby="hero-title">
+            <div class="container hero-grid">
+                <div>
+                    <span class="section-label">IT &amp; Business Solutions</span>
+                    <h1 class="hero-title" id="hero-title">Dependable IT and business solutions for growing
+                        organisations.</h1>
+                    <p class="hero-text">
+                        Zyra Solutions delivers custom software, cloud migration, and office network setup for
+                        established teams. We
+                        build practical systems that keep day-to-day operations reliable as your business expands.
+                    </p>
+                    <div class="hero-actions">
+                        <a class="btn btn-primary" href="#contact">Request a Consultation</a>
+                        <a class="btn btn-secondary" href="#services">View Services</a>
+                    </div>
+                    <ul class="hero-trust">
+                        <li>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            <span>Transparent pricing</span>
+                        </li>
+                        <li>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            <span>Clear timelines</span>
+                        </li>
+                        <li>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            <span>Ongoing support</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="hero-diagram" id="hero-diagram">
+                    <div class="diagram-stage" id="diagram-stage">
+                        <svg class="diagram-svg" id="diagram-svg" aria-hidden="true">
+                            <defs>
+                                <pattern id="diagram-grid" width="36" height="36" patternUnits="userSpaceOnUse">
+                                    <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#E2E8F0" stroke-width="1" />
+                                </pattern>
+                            </defs>
+                            <rect width="100%" height="100%" fill="url(#diagram-grid)" opacity="0.7" />
+                            <g class="diagram-lines" id="diagram-lines">
+                                <line class="diagram-dashed" id="dash-top" stroke="#E2E8F0" stroke-width="1"
+                                    stroke-dasharray="4 4" />
+                                <line class="diagram-dashed" id="dash-bottom" stroke="#E2E8F0" stroke-width="1"
+                                    stroke-dasharray="4 4" />
+                                <line class="diagram-line" data-line="software" />
+                                <line class="diagram-line" data-line="cloud" />
+                                <line class="diagram-line" data-line="network" />
+                                <line class="diagram-line" data-line="support" />
+                                <circle class="diagram-dot" id="diagram-dot" r="3.5" />
+                            </g>
+                        </svg>
+
+                        <button type="button" class="diagram-node" data-service="software"
+                            aria-label="Custom Software, show details" aria-pressed="false">
+                            <svg class="diagram-node-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <polyline points="16 18 22 12 16 6" />
+                                <polyline points="8 6 2 12 8 18" />
+                            </svg>
+                            <span class="diagram-node-title">Custom Software</span>
+                            <span class="diagram-node-desc">Web and mobile applications built around your
+                                processes.</span>
+                        </button>
+
+                        <button type="button" class="diagram-node" data-service="cloud"
+                            aria-label="Cloud Migration, show details" aria-pressed="false">
+                            <svg class="diagram-node-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+                            </svg>
+                            <span class="diagram-node-title">Cloud Migration</span>
+                            <span class="diagram-node-desc">Move systems to the cloud with minimal downtime.</span>
+                        </button>
+
+                        <button type="button" class="diagram-hub" id="diagram-hub"
+                            aria-label="Zyra Solutions overview, reset diagram">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <span class="diagram-hub-label">Zyra Solutions</span>
+                        </button>
+
+                        <button type="button" class="diagram-node" data-service="network"
+                            aria-label="Network Setup, show details" aria-pressed="false">
+                            <svg class="diagram-node-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="6" rx="1.5" />
+                                <rect x="3" y="14" width="18" height="6" rx="1.5" />
+                                <line x1="7" y1="7" x2="7.01" y2="7" />
+                                <line x1="7" y1="17" x2="7.01" y2="17" />
+                            </svg>
+                            <span class="diagram-node-title">Network Setup</span>
+                            <span class="diagram-node-desc">Office networks, security, and device configuration.</span>
+                        </button>
+
+                        <button type="button" class="diagram-node" data-service="support"
+                            aria-label="Support and Maintenance, show details" aria-pressed="false">
+                            <svg class="diagram-node-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                                aria-hidden="true">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                <polyline points="9 12 11 14 15 10" />
+                            </svg>
+                            <span class="diagram-node-title">Support and Maintenance</span>
+                            <span class="diagram-node-desc">Monitoring, updates, and a responsive help desk.</span>
+                        </button>
+                    </div>
+
+                    <div class="diagram-panel" aria-live="polite">
+                        <div class="diagram-panel-body" id="diagram-panel-body">
+                            <p class="diagram-panel-empty">Select a service to see how we work with it.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stats strip -->
+        <section class="stats-strip" aria-label="Company metrics">
+            <div class="container">
+                <!-- Placeholder: replace these four figures with verified company statistics -->
+                <dl class="stats-grid">
+                    <div class="stat-item">
+                        <dt class="stat-label">Projects delivered</dt>
+                        <dd class="stat-value">120+</dd>
+                    </div>
+                    <div class="stat-item">
+                        <dt class="stat-label">Clients served</dt>
+                        <dd class="stat-value">60+</dd>
+                    </div>
+                    <div class="stat-item">
+                        <dt class="stat-label">Years in operation</dt>
+                        <dd class="stat-value">8</dd>
+                    </div>
+                    <div class="stat-item">
+                        <dt class="stat-label">Support coverage</dt>
+                        <dd class="stat-value">24/7</dd>
+                    </div>
+                </dl>
+            </div>
+        </section>
+
+        <!-- Services -->
+        <section class="section" id="services" aria-labelledby="services-title">
+            <div class="container">
+                <div class="section-header" data-reveal>
+                    <span class="section-label">Our Services</span>
+                    <h2 class="section-title" id="services-title">Practical technology services built for business
+                        reliability
+                    </h2>
+                    <p class="section-intro">Every engagement is scoped around measurable operational needs, clear
+                        documentation,
+                        and long-term maintainability.</p>
+                </div>
+
+                <div class="services-grid">
+                    <article class="service-card" id="service-software" data-reveal>
+                        <svg class="icon-line" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <polyline points="16 18 22 12 16 6" />
+                            <polyline points="8 6 2 12 8 18" />
+                        </svg>
+                        <h3>Web Development</h3>
+                        <p>Company websites, client portals, and internal web tools engineered for speed, security, and
+                            straightforward editing.</p>
+                        <a class="service-link" href="#contact">Learn more &rarr;</a>
+                    </article>
+
+                    <article class="service-card" data-reveal>
+                        <svg class="icon-line" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <rect x="6" y="2" width="12" height="20" rx="2" />
+                            <line x1="12" y1="18" x2="12.01" y2="18" />
+                        </svg>
+                        <h3>Mobile Applications</h3>
+                        <p>Dependable iOS and Android software that connects field teams, warehouse staff, and customers
+                            to core
+                            systems.</p>
+                        <a class="service-link" href="#contact">Learn more &rarr;</a>
+                    </article>
+
+                    <article class="service-card" id="service-cloud" data-reveal>
+                        <svg class="icon-line" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+                        </svg>
+                        <h3>Cloud and DevOps</h3>
+                        <p>Structured cloud migration, automated backups, and server monitoring designed to lower risk
+                            and hosting
+                            waste.</p>
+                        <a class="service-link" href="#contact">Learn more &rarr;</a>
+                    </article>
+
+                    <article class="service-card" id="service-consulting" data-reveal>
+                        <svg class="icon-line" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 8v4l3 2" />
+                        </svg>
+                        <h3>IT Consulting</h3>
+                        <p>Independent system audits, network setup planning, and software selection advice grounded in
+                            your budget.
+                        </p>
+                        <a class="service-link" href="#contact">Learn more &rarr;</a>
+                    </article>
+
+                    <article class="service-card" data-reveal>
+                        <svg class="icon-line" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="2" />
+                            <line x1="3" y1="9" x2="21" y2="9" />
+                            <line x1="9" y1="21" x2="9" y2="9" />
+                        </svg>
+                        <h3>UI/UX Design</h3>
+                        <p>Accessible layouts and clear workflows that reduce training time and help users finish tasks
+                            without
+                            friction.</p>
+                        <a class="service-link" href="#contact">Learn more &rarr;</a>
+                    </article>
+
+                    <article class="service-card" id="service-support" data-reveal>
+                        <svg class="icon-line" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                            aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                            <polyline points="9 12 11 14 15 10" />
+                        </svg>
+                        <h3>Maintenance and Support</h3>
+                        <p>Routine website maintenance, security patching, and responsive helpdesk support long after
+                            launch day.
+                        </p>
+                        <a class="service-link" href="#contact">Learn more &rarr;</a>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- About -->
+        <section class="section" id="about" aria-labelledby="about-title" style="border-top: 1px solid var(--border);">
+            <div class="container about-grid">
+                <div class="about-copy" data-reveal>
+                    <span class="section-label">About Zyra Solutions</span>
+                    <h2 class="section-title" id="about-title">Senior technical leadership without unnecessary overhead
+                    </h2>
+                    <p>
+                        Zyra Solutions is an independent IT consultancy and software engineering practice serving
+                        mid-sized
+                        businesses, professional firms, and regional operations. Our mission is to give growing
+                        organisations
+                        dependable systems they can understand and run with confidence.
+                    </p>
+                    <p>
+                        Rather than handing projects to junior teams, senior architects and developers stay involved
+                        from discovery
+                        through deployment. We document our work clearly and build to open standards so you retain full
+                        control of
+                        your infrastructure.
+                    </p>
+                </div>
+
+                <ul class="values-list" aria-label="Core values">
+                    <li class="value-item" data-reveal>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                        </svg>
+                        <div>
+                            <h3>Integrity</h3>
+                            <p>Plain-spoken advice on scope, security, and cost, with recommendations based strictly on
+                                what your
+                                business needs.</p>
+                        </div>
+                    </li>
+
+                    <li class="value-item" data-reveal>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="16" rx="2" />
+                            <polyline points="8 12 11 15 16 9" />
+                        </svg>
+                        <div>
+                            <h3>Accountability</h3>
+                            <p>Written milestones, predictable reporting, and direct ownership of outcomes from initial
+                                planning
+                                through post-launch support.</p>
+                        </div>
+                    </li>
+
+                    <li class="value-item" data-reveal>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" />
+                            <polyline points="9 12 11 14 15 10" />
+                        </svg>
+                        <div>
+                            <h3>Quality</h3>
+                            <p>Clean architecture, thorough testing, and structured handover documentation so systems
+                                remain reliable
+                                over time.</p>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Why Choose Us -->
+        <section class="section section-band" id="why-us" aria-labelledby="why-title">
+            <div class="container">
+                <div class="section-header" data-reveal>
+                    <span class="section-label">Why Choose Us</span>
+                    <h2 class="section-title" id="why-title">Built for consistency, clarity, and long-term value</h2>
+                </div>
+
+                <div class="why-grid">
+                    <article class="why-card" data-reveal>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                        <h3>Experienced team</h3>
+                        <p>Work directly with senior engineers and consultants who have delivered production systems
+                            across
+                            regulated industries.</p>
+                    </article>
+
+                    <article class="why-card" data-reveal>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2" y="5" width="20" height="14" rx="2" />
+                            <line x1="2" y1="10" x2="22" y2="10" />
+                        </svg>
+                        <h3>Transparent pricing</h3>
+                        <p>Itemized proposals and agreed milestone billing ensure you know the full investment before
+                            work begins.
+                        </p>
+                    </article>
+
+                    <article class="why-card" data-reveal>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" />
+                            <polyline points="12 7 12 12 15 14" />
+                        </svg>
+                        <h3>On-time delivery</h3>
+                        <p>Weekly progress reviews and realistic scheduling keep launches steady and aligned with your
+                            operational
+                            calendar.</p>
+                    </article>
+
+                    <article class="why-card" data-reveal>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                        </svg>
+                        <h3>Dedicated support</h3>
+                        <p>Direct access to engineers familiar with your systems ensures issues are resolved quickly
+                            without ticket
+                            runaround.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- How We Work -->
+        <section class="section" id="process" aria-labelledby="process-title">
+            <div class="container">
+                <div class="section-header" data-reveal>
+                    <span class="section-label">How We Work</span>
+                    <h2 class="section-title" id="process-title">A structured four-step delivery process</h2>
+                </div>
+
+                <ol class="process-list">
+                    <li class="process-step" data-reveal>
+                        <span class="process-num" aria-hidden="true">1</span>
+                        <h3>Understand</h3>
+                        <p>We review your current infrastructure, business goals, and team workflows in detail.</p>
+                    </li>
+
+                    <li class="process-step" data-reveal>
+                        <span class="process-num" aria-hidden="true">2</span>
+                        <h3>Plan</h3>
+                        <p>You receive a written architecture plan, delivery schedule, and fixed-scope estimate.</p>
+                    </li>
+
+                    <li class="process-step" data-reveal>
+                        <span class="process-num" aria-hidden="true">3</span>
+                        <h3>Deliver</h3>
+                        <p>We build, test, and deploy in scheduled increments with regular stakeholder check-ins.</p>
+                    </li>
+
+                    <li class="process-step" data-reveal>
+                        <span class="process-num" aria-hidden="true">4</span>
+                        <h3>Support</h3>
+                        <p>After handover, we provide monitoring, staff guidance, and scheduled maintenance.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- Testimonials -->
+        <section class="section section-band" id="testimonials" aria-labelledby="testimonials-title">
+            <div class="container">
+                <div class="section-header" data-reveal>
+                    <span class="section-label">Client Feedback</span>
+                    <h2 class="section-title" id="testimonials-title">What client teams say about working with us</h2>
+                </div>
+
+                <!-- Placeholder: replace client quotes, names, roles, and organisations with verified testimonials -->
+                <div class="testimonials-grid">
+                    <figure class="testimonial-card" data-reveal>
+                        <blockquote class="testimonial-quote">
+                            "Zyra Solutions handled our cloud migration over a single weekend with zero lost records.
+                            Their written
+                            documentation made staff training straightforward."
+                        </blockquote>
+                        <figcaption class="testimonial-author">
+                            <span class="avatar-initials" aria-hidden="true">MH</span>
+                            <div>
+                                <div class="author-name">Martin Hollis</div>
+                                <div class="author-role">Operations Director, Hollis Freight Group</div>
+                            </div>
+                        </figcaption>
+                    </figure>
+
+                    <figure class="testimonial-card" data-reveal>
+                        <blockquote class="testimonial-quote">
+                            "They rebuilt our client portal on schedule and within the quoted fee. Having direct access
+                            to the
+                            engineers who built it has saved us hours every month."
+                        </blockquote>
+                        <figcaption class="testimonial-author">
+                            <span class="avatar-initials" aria-hidden="true">RN</span>
+                            <div>
+                                <div class="author-name">Rachel Nordin</div>
+                                <div class="author-role">Managing Partner, Nordin &amp; Co. Accounting</div>
+                            </div>
+                        </figcaption>
+                    </figure>
+
+                    <figure class="testimonial-card" data-reveal>
+                        <blockquote class="testimonial-quote">
+                            "Our regional office network setup and ongoing website maintenance are finally predictable.
+                            Nothing feels
+                            rushed, and issues are caught early."
+                        </blockquote>
+                        <figcaption class="testimonial-author">
+                            <span class="avatar-initials" aria-hidden="true">DK</span>
+                            <div>
+                                <div class="author-name">Daniel Kowalski</div>
+                                <div class="author-role">Head of Administration, Midland Supply Co.</div>
+                            </div>
+                        </figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA band -->
+        <section class="cta-band" aria-labelledby="cta-title">
+            <div class="container cta-inner" data-reveal>
+                <div>
+                    <h2 id="cta-title">Let's discuss your next project.</h2>
+                    <p>Speak directly with a senior consultant about your timeline, scope, and technical requirements.
+                    </p>
+                </div>
+                <a class="btn btn-white" href="#contact">Request a Consultation</a>
+            </div>
+        </section>
+
+        <!-- Contact -->
+        <section class="section" id="contact" aria-labelledby="contact-title">
+            <div class="container">
+                <div class="section-header" data-reveal>
+                    <span class="section-label">Contact</span>
+                    <h2 class="section-title" id="contact-title">Request a consultation or ask a question</h2>
+                    <p class="section-intro">Send a brief note about your project or support needs. We respond to all
+                        enquiries
+                        within one business day.</p>
+                </div>
+
+                <div class="contact-grid">
+                    <form class="contact-form" id="contact-form" novalidate data-reveal>
+                        <div class="form-success" id="form-success" role="status" aria-live="polite" tabindex="-1">
+                        </div>
+
+                        <div class="form-field">
+                            <label for="contact-name">Full Name</label>
+                            <input type="text" id="contact-name" name="name" autocomplete="name" required
+                                aria-describedby="name-error">
+                            <span class="field-error" id="name-error"></span>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="contact-email">Work Email</label>
+                            <input type="email" id="contact-email" name="email" autocomplete="email" required
+                                aria-describedby="email-error">
+                            <span class="field-error" id="email-error"></span>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="contact-phone">Phone Number (optional)</label>
+                            <input type="tel" id="contact-phone" name="phone" autocomplete="tel"
+                                aria-describedby="phone-error">
+                            <span class="field-error" id="phone-error"></span>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="contact-message">Project or Support Details</label>
+                            <textarea id="contact-message" name="message" required
+                                aria-describedby="message-error"></textarea>
+                            <span class="field-error" id="message-error"></span>
+                        </div>
+
+                        <div>
+                            <button type="submit" class="btn btn-primary">Request a Consultation</button>
+                        </div>
+                    </form>
+
+                    <aside class="contact-details" aria-label="Office contact details" data-reveal>
+                        <h3>Office Details</h3>
+                        <!-- Placeholder: replace email and working hours if needed -->
+                        <dl class="details-list">
+                            <div class="detail-row">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path
+                                        d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                                    <polyline points="22,6 12,13 2,6" />
+                                </svg>
+                                <div>
+                                    <dt>Email</dt>
+                                    <dd><a href="mailto:sahilpandit590@gmail.com">sahilpandit590@gmail.com</a></dd>
+                                </div>
+                            </div>
+
+                            <div class="detail-row">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path
+                                        d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+                                </svg>
+                                <div>
+                                    <dt>Phone</dt>
+                                    <dd><a href="tel:+919032742059">+91 90327 42059</a></dd>
+                                </div>
+                            </div>
+
+                            <div class="detail-row">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                                    <circle cx="12" cy="10" r="3" />
+                                </svg>
+                                <div>
+                                    <dt>Address</dt>
+                                    <dd>Centenary Colony(Po), Pannur (Vill), Ramagiri (Mdl), Peddapalle, Telangana,
+                                        India-505212</dd>
+                                </div>
+                            </div>
+
+                            <div class="detail-row">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+                                    <circle cx="12" cy="12" r="9" />
+                                    <polyline points="12 7 12 12 15 14" />
+                                </svg>
+                                <div>
+                                    <dt>Working Hours</dt>
+                                    <dd>Monday to Friday, 9:00 AM – 5:30 PM IST</dd>
+                                </div>
+                            </div>
+                        </dl>
+                    </aside>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <span class="footer-brand">Zyra Solutions</span>
+                    <p class="footer-desc">
+                        Independent IT consulting, custom software engineering, and dependable infrastructure support
+                        for growing
+                        organisations.
+                    </p>
+                </div>
+
+                <div>
+                    <h3 class="footer-heading">Quick Links</h3>
+                    <ul class="footer-list">
+                        <li><a href="#home">Home</a></li>
+                        <li><a href="#about">About</a></li>
+                        <li><a href="#process">How We Work</a></li>
+                        <li><a href="#contact">Contact</a></li>
+                        <li><a href="/login">Employee Portal</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 class="footer-heading">Services</h3>
+                    <ul class="footer-list">
+                        <li><a href="#services">Web Development</a></li>
+                        <li><a href="#services">Mobile Applications</a></li>
+                        <li><a href="#services">Cloud and DevOps</a></li>
+                        <li><a href="#services">IT Consulting</a></li>
+                        <li><a href="#services">Maintenance and Support</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 class="footer-heading">Contact</h3>
+                    <!-- Placeholder: update footer contact details alongside the main contact section -->
+                    <ul class="footer-list">
+                        <li><a href="mailto:sahilpandit590@gmail.com">sahilpandit590@gmail.com</a></li>
+                        <li><a href="tel:+919032742059">+91 90327 42059</a></li>
+                        <li>Centenary Colony(Po), Pannur (Vill), Ramagiri (Mdl), Peddapalle, Telangana, India-505212
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>&copy; 2026 Zyra Solutions. All rights reserved.</p>
+                <div class="footer-legal">
+                    <a href="/login">Employee Portal</a>
+                    <a href="#contact">Support</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            /* mobile menu */
+            var menuButton = document.getElementById('menu-button');
+            var mobileNav = document.getElementById('mobile-nav');
+
+            function setMenu(open) {
+                if (!menuButton || !mobileNav) return;
+                menuButton.setAttribute('aria-expanded', String(open));
+                menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+                mobileNav.hidden = !open;
+                mobileNav.classList.toggle('is-open', open);
+            }
+
+            if (menuButton && mobileNav) {
+                menuButton.addEventListener('click', function () {
+                    var isOpen = menuButton.getAttribute('aria-expanded') === 'true';
+                    setMenu(!isOpen);
+                });
+
+                var navLinks = mobileNav.querySelectorAll('a');
+                for (var i = 0; i < navLinks.length; i++) {
+                    navLinks[i].addEventListener('click', function () {
+                        setMenu(false);
+                    });
+                }
+
+                document.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
+                        setMenu(false);
+                        menuButton.focus();
+                    }
+                });
+
+                window.addEventListener('resize', function () {
+                    if (window.innerWidth >= 960 && menuButton.getAttribute('aria-expanded') === 'true') {
+                        setMenu(false);
+                    }
+                });
+            }
+
+            /* active section nav state */
+            var sectionIds = ['home', 'services', 'about', 'contact'];
+            var navAnchors = document.querySelectorAll('.nav-links a[href^="#"], .mobile-nav-list a[href^="#"]');
+            function setActiveNav(id) {
+                for (var idx = 0; idx < navAnchors.length; idx++) {
+                    var href = navAnchors[idx].getAttribute('href');
+                    var isMatch = href === '#' + id;
+                    navAnchors[idx].classList.toggle('is-active', isMatch);
+                    if (isMatch) {
+                        navAnchors[idx].setAttribute('aria-current', 'location');
+                    } else {
+                        navAnchors[idx].removeAttribute('aria-current');
+                    }
+                }
+            }
+            if ('IntersectionObserver' in window && navAnchors.length) {
+                var navObserver = new IntersectionObserver(function (entries) {
+                    var topEntry = null;
+                    for (var idx = 0; idx < entries.length; idx++) {
+                        if (entries[idx].isIntersecting && (!topEntry || entries[idx].intersectionRatio > topEntry.intersectionRatio)) {
+                            topEntry = entries[idx];
+                        }
+                    }
+                    if (topEntry && topEntry.target && topEntry.target.id) {
+                        setActiveNav(topEntry.target.id);
+                    }
+                }, { rootMargin: '-20% 0px -55% 0px', threshold: [0.1, 0.25, 0.5] });
+                for (var sIdx = 0; sIdx < sectionIds.length; sIdx++) {
+                    var sectionEl = document.getElementById(sectionIds[sIdx]);
+                    if (sectionEl) navObserver.observe(sectionEl);
+                }
+            }
+
+            /* scroll reveal */
+            var revealTargets = document.querySelectorAll('[data-reveal]');
+            var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            if (!reduceMotion && 'IntersectionObserver' in window && revealTargets.length > 0) {
+                for (var j = 0; j < revealTargets.length; j++) {
+                    revealTargets[j].classList.add('reveal-item');
+                }
+
+                var observer = new IntersectionObserver(function (entries, obs) {
+                    for (var k = 0; k < entries.length; k++) {
+                        if (entries[k].isIntersecting) {
+                            entries[k].target.classList.add('is-visible');
+                            obs.unobserve(entries[k].target);
+                        }
+                    }
+                }, { threshold: 0.12 });
+
+                for (var m = 0; m < revealTargets.length; m++) {
+                    observer.observe(revealTargets[m]);
+                }
+            }
+
+            /* hero diagram */
+            (function initHeroDiagram() {
+                var stage = document.getElementById('diagram-stage');
+                var hub = document.getElementById('diagram-hub');
+                var panelBody = document.getElementById('diagram-panel-body');
+                var dot = document.getElementById('diagram-dot');
+                if (!stage || !hub || !panelBody) return;
+
+                var services = {
+                    software: {
+                        title: 'Custom Software',
+                        desc: 'We design and build custom web portals, internal dashboards, and mobile tools tailored to your daily operations and reporting workflows.',
+                        bullets: ['Workflow mapping and technical scoping', 'Iterative builds with regular staging reviews', 'Automated testing and source-code handover'],
+                        href: '#service-software'
+                    },
+                    cloud: {
+                        title: 'Cloud Migration',
+                        desc: 'We move file servers, databases, and business applications to managed cloud infrastructure with verified backups and cost controls.',
+                        bullets: ['Infrastructure audit and planning', 'Phased migration with rollback plan', 'Staff handover and documentation'],
+                        href: '#service-cloud'
+                    },
+                    network: {
+                        title: 'Network Setup',
+                        desc: 'We plan and configure office networks, remote VPN access, and endpoint security across single or multi-site workplaces.',
+                        bullets: ['Site survey and hardware specification', 'Router, firewall, and VPN configuration', 'Access controls and backup routing'],
+                        href: '#service-consulting'
+                    },
+                    support: {
+                        title: 'Support and Maintenance',
+                        desc: 'We keep your websites, servers, and office software secure and dependable through scheduled patching and direct engineering support.',
+                        bullets: ['24/7 uptime and security monitoring', 'Scheduled patching and backup checks', 'Direct help desk access for your team'],
+                        href: '#service-support'
+                    }
+                };
+
+                var nodes = stage.querySelectorAll('.diagram-node');
+                var lines = stage.querySelectorAll('.diagram-line');
+                var keys = ['software', 'cloud', 'network', 'support'];
+                var activeKey = null;
+                var userInteracted = false;
+                var cycleTimer = null;
+                var fadeTimer = null;
+                var cycleIndex = 0;
+
+                function positionLines() {
+                    var sRect = stage.getBoundingClientRect();
+                    var hRect = hub.getBoundingClientRect();
+                    var hx = hRect.left - sRect.left + hRect.width / 2;
+                    var hy = hRect.top - sRect.top + hRect.height / 2;
+                    var centers = {};
+
+                    for (var i = 0; i < nodes.length; i++) {
+                        var nRect = nodes[i].getBoundingClientRect();
+                        var key = nodes[i].getAttribute('data-service');
+                        var cx = nRect.left - sRect.left + nRect.width / 2;
+                        var cy = nRect.top - sRect.top + nRect.height / 2;
+                        centers[key] = { x: cx, y: cy };
+                        var line = stage.querySelector('[data-line="' + key + '"]');
+                        if (line) {
+                            line.setAttribute('x1', cx);
+                            line.setAttribute('y1', cy);
+                            line.setAttribute('x2', hx);
+                            line.setAttribute('y2', hy);
+                        }
+                    }
+
+                    var dashTop = document.getElementById('dash-top');
+                    var dashBottom = document.getElementById('dash-bottom');
+                    if (dashTop && centers.software && centers.cloud) {
+                        dashTop.setAttribute('x1', centers.software.x);
+                        dashTop.setAttribute('y1', centers.software.y);
+                        dashTop.setAttribute('x2', centers.cloud.x);
+                        dashTop.setAttribute('y2', centers.cloud.y);
+                    }
+                    if (dashBottom && centers.network && centers.support) {
+                        dashBottom.setAttribute('x1', centers.network.x);
+                        dashBottom.setAttribute('y1', centers.network.y);
+                        dashBottom.setAttribute('x2', centers.support.x);
+                        dashBottom.setAttribute('y2', centers.support.y);
+                    }
+                }
+
+                function animateDot(key) {
+                    if (reduceMotion || !dot) return;
+                    var line = stage.querySelector('[data-line="' + key + '"]');
+                    if (!line) return;
+                    var x1 = parseFloat(line.getAttribute('x2'));
+                    var y1 = parseFloat(line.getAttribute('y2'));
+                    var x2 = parseFloat(line.getAttribute('x1'));
+                    var y2 = parseFloat(line.getAttribute('y1'));
+                    if (isNaN(x1) || isNaN(x2)) return;
+                    var start = null;
+                    function step(ts) {
+                        if (!start) start = ts;
+                        var p = Math.min((ts - start) / 420, 1);
+                        dot.setAttribute('cx', x1 + (x2 - x1) * p);
+                        dot.setAttribute('cy', y1 + (y2 - y1) * p);
+                        dot.style.opacity = p < 1 ? '1' : '0';
+                        if (p < 1) requestAnimationFrame(step);
+                    }
+                    requestAnimationFrame(step);
+                }
+
+                function renderPanel(key) {
+                    var item = key ? services[key] : null;
+                    var html = item
+                        ? '<h3 class="diagram-panel-title">' + item.title + '</h3>' +
+                        '<p class="diagram-panel-desc">' + item.desc + '</p>' +
+                        '<ul class="diagram-panel-list"><li>' + item.bullets.join('</li><li>') + '</li></ul>' +
+                        '<a class="diagram-panel-link" href="' + item.href + '">View this service &rarr;</a>'
+                        : '<p class="diagram-panel-empty">Select a service to see how we work with it.</p>';
+
+                    clearTimeout(fadeTimer);
+                    if (reduceMotion) {
+                        panelBody.innerHTML = html;
+                        return;
+                    }
+                    panelBody.classList.add('is-fading');
+                    fadeTimer = setTimeout(function () {
+                        panelBody.innerHTML = html;
+                        panelBody.classList.remove('is-fading');
+                    }, 150);
+                }
+
+                function selectService(key, isUser) {
+                    if (isUser) stopAutoCycle();
+                    if (activeKey === key) return;
+                    activeKey = key;
+                    stage.classList.toggle('has-active', Boolean(key));
+                    for (var i = 0; i < nodes.length; i++) {
+                        var match = nodes[i].getAttribute('data-service') === key;
+                        nodes[i].classList.toggle('is-active', match);
+                        nodes[i].setAttribute('aria-pressed', String(match));
+                    }
+                    for (var j = 0; j < lines.length; j++) {
+                        lines[j].classList.toggle('is-active', lines[j].getAttribute('data-line') === key);
+                    }
+                    renderPanel(key);
+                    if (key) animateDot(key);
+                }
+
+                function stopAutoCycle() {
+                    userInteracted = true;
+                    clearInterval(cycleTimer);
+                    cycleTimer = null;
+                }
+
+                function startAutoCycle() {
+                    if (userInteracted || cycleTimer) return;
+                    cycleTimer = setInterval(function () {
+                        if (document.hidden) return;
+                        selectService(keys[cycleIndex % keys.length], false);
+                        cycleIndex += 1;
+                    }, 4000);
+                }
+
+                for (var i = 0; i < nodes.length; i++) {
+                    (function (node) {
+                        var key = node.getAttribute('data-service');
+                        node.addEventListener('mouseenter', function () { selectService(key, true); });
+                        node.addEventListener('focus', function () { selectService(key, true); });
+                        node.addEventListener('click', function () { selectService(key, true); });
+                    })(nodes[i]);
+                }
+
+                hub.addEventListener('click', function () { selectService(null, true); });
+                document.getElementById('hero-diagram').addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape') {
+                        selectService(null, true);
+                        hub.focus();
+                    }
+                });
+
+                document.addEventListener('visibilitychange', function () {
+                    if (document.hidden) {
+                        clearInterval(cycleTimer);
+                        cycleTimer = null;
+                    } else {
+                        startAutoCycle();
+                    }
+                });
+
+                window.addEventListener('resize', positionLines);
+                positionLines();
+                startAutoCycle();
+            })();
+
+            /* contact form validation */
+            var form = document.getElementById('contact-form');
+            var successBox = document.getElementById('form-success');
+            if (!form || !successBox) return;
+
+            var nameInput = document.getElementById('contact-name');
+            var emailInput = document.getElementById('contact-email');
+            var phoneInput = document.getElementById('contact-phone');
+            var messageInput = document.getElementById('contact-message');
+
+            function showError(input, errorId, message) {
+                var el = document.getElementById(errorId);
+                el.textContent = message;
+                if (message) {
+                    input.setAttribute('aria-invalid', 'true');
+                } else {
+                    input.removeAttribute('aria-invalid');
+                }
+            }
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                successBox.classList.remove('is-visible');
+                successBox.textContent = '';
+
+                var firstInvalid = null;
+
+                var nameVal = nameInput.value.trim();
+                if (nameVal.length < 2) {
+                    showError(nameInput, 'name-error', 'Please enter your full name.');
+                    firstInvalid = firstInvalid || nameInput;
+                } else {
+                    showError(nameInput, 'name-error', '');
+                }
+
+                var emailVal = emailInput.value.trim();
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailVal)) {
+                    showError(emailInput, 'email-error', 'Please enter a valid work email address.');
+                    firstInvalid = firstInvalid || emailInput;
+                } else {
+                    showError(emailInput, 'email-error', '');
+                }
+
+                var phoneVal = phoneInput.value.trim();
+                var digits = phoneVal.replace(/\D/g, '');
+                if (phoneVal && (!/^[+\d\s().-]+$/.test(phoneVal) || digits.length < 7)) {
+                    showError(phoneInput, 'phone-error', 'Please enter a valid phone number or leave this field blank.');
+                    firstInvalid = firstInvalid || phoneInput;
+                } else {
+                    showError(phoneInput, 'phone-error', '');
+                }
+
+                var messageVal = messageInput.value.trim();
+                if (messageVal.length < 10) {
+                    showError(messageInput, 'message-error', 'Please include a brief summary of your request.');
+                    firstInvalid = firstInvalid || messageInput;
+                } else {
+                    showError(messageInput, 'message-error', '');
+                }
+
+                if (firstInvalid) {
+                    firstInvalid.focus();
+                    return;
+                }
+
+                form.reset();
+                successBox.textContent = 'Thank you, ' + nameVal + '. Your consultation request has been received and our team will reply within one business day.';
+                successBox.classList.add('is-visible');
+                successBox.focus();
+            });
+        })();
+    </script>
+</body>
+
+</html>

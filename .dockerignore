@@ -1,0 +1,47 @@
+# Dependencies & build output
+node_modules
+.next
+out
+dist
+
+# Git & VCS
+.git
+.gitignore
+.gitattributes
+
+# Local secrets & environment files (never bake secrets into Docker layers)
+.env
+.env.*
+
+# Logs, OS, and editor artifacts
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode
+.idea
+
+# Testing & coverage
+coverage
+.vitest
+tests
+src/**/*.test.ts
+src/**/*.test.tsx
+vitest.config.mts
+playwright-report
+test-results
+
+# Agent / internal workspace folders & static prototype source
+.agents
+.claude
+.gemini
+home_page
+scripts/*
+!scripts/prepare-standalone.mjs
+docs
+*.md
+Dockerfile*
+compose*.yaml
+compose*.yml

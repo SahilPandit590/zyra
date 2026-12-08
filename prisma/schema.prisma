@@ -1,0 +1,253 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum Department {
+  TECHNICAL
+  OPERATIONS
+  PROJECT_MANAGEMENT
+  HUMAN_RESOURCES
+  FINANCE
+}
+
+enum UserRole {
+  ADMIN
+  TECHNICAL_MANAGER
+  OPERATIONS_MANAGER
+  PROJECT_MANAGER
+  HUMAN_RESOURCE_MANAGER
+  FINANCE_MANAGER
+  EMPLOYEE
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  ARCHIVED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  COMPLETED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskCategory {
+  GENERAL
+  TECHNICAL
+  OPERATIONS
+  PROJECT_MANAGEMENT
+  HUMAN_RESOURCES
+  FINANCE
+}
+
+enum TaskActivityType {
+  CREATED
+  UPDATED
+  STATUS_CHANGED
+  COMMENT
+  WORK_STARTED
+  WORK_STOPPED
+}
+
+enum TokenPurpose {
+  PASSWORD_RESET
+  ACCOUNT_INVITE
+}
+
+model User {
+  id            String      @id @default(cuid())
+  employeeId    String?     @unique
+  name          String
+  email         String      @unique
+  passwordHash  String
+  passwordSetAt DateTime?
+  role          UserRole
+  department    Department?
+  jobTitle      String
+  managerId     String?
+  manager       User?       @relation("UserManager", fields: [managerId], references: [id], onDelete: SetNull)
+  directReports User[]      @relation("UserManager")
+  isActive      Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  sessions            Session[]
+  attendanceSessions  AttendanceSession[]
+  workSessions        WorkSession[]
+  assignedTasks       Task[]               @relation("TasksAssigned")
+  createdTasks        Task[]               @relation("TasksCreated")
+  taskActivities      TaskActivity[]
+  createdProjects     Project[]            @relation("ProjectsCreated")
+  projectMemberships  ProjectMember[]
+  passwordResetTokens PasswordResetToken[]
+  auditLogs           AuditLog[]           @relation("AuditActor")
+
+  @@index([role])
+  @@index([employeeId])
+  @@index([department])
+  @@index([managerId])
+  @@index([isActive])
+  @@index([department, role, isActive])
+}
+
+model Session {
+  id                 String              @id @default(cuid())
+  userId             String
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash          String              @unique
+  expiresAt          DateTime
+  createdAt          DateTime            @default(now())
+  attendanceSessions AttendanceSession[]
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AttendanceSession {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId  String?
+  session    Session?  @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  loginAt    DateTime  @default(now())
+  logoutAt   DateTime?
+  lastSeenAt DateTime  @default(now())
+
+  @@index([userId, logoutAt])
+  @@index([sessionId])
+  @@index([lastSeenAt])
+  @@index([loginAt])
+}
+
+model WorkSession {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskId    String?
+  task      Task?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+  notes     String?   @db.Text
+
+  @@index([userId, endedAt])
+  @@index([taskId])
+  @@index([startedAt])
+}
+
+model Project {
+  id          String          @id @default(cuid())
+  name        String
+  description String?         @db.Text
+  status      ProjectStatus   @default(PLANNING)
+  department  Department
+  createdById String
+  createdBy   User            @relation("ProjectsCreated", fields: [createdById], references: [id], onDelete: Restrict)
+  members     ProjectMember[]
+  tasks       Task[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([department])
+  @@index([status])
+  @@index([createdById])
+}
+
+model ProjectMember {
+  projectId String
+  userId    String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addedAt   DateTime @default(now())
+
+  @@id([projectId, userId])
+  @@index([userId])
+}
+
+model Task {
+  id           String         @id @default(cuid())
+  title        String
+  description  String         @db.Text
+  status       TaskStatus     @default(TODO)
+  priority     TaskPriority   @default(MEDIUM)
+  category     TaskCategory   @default(GENERAL)
+  department   Department
+  projectId    String?
+  project      Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  assignedToId String
+  assignedTo   User           @relation("TasksAssigned", fields: [assignedToId], references: [id], onDelete: Restrict)
+  createdById  String
+  createdBy    User           @relation("TasksCreated", fields: [createdById], references: [id], onDelete: Restrict)
+  deadline     DateTime
+  activities   TaskActivity[]
+  workSessions WorkSession[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([department, status])
+  @@index([assignedToId, status])
+  @@index([createdById])
+  @@index([projectId])
+  @@index([priority])
+  @@index([deadline])
+}
+
+model TaskActivity {
+  id        String           @id @default(cuid())
+  taskId    String
+  task      Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      TaskActivityType
+  message   String           @db.Text
+  createdAt DateTime         @default(now())
+
+  @@index([taskId, createdAt])
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String       @unique
+  purpose   TokenPurpose @default(PASSWORD_RESET)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String
+  targetId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}

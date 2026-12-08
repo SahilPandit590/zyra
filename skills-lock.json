@@ -1,0 +1,26 @@
+{
+  "skills": {
+    "neon": {
+      "computedHash": "29a13edc20351bf3686880e73601b4912f8f9d33ae5786c4a8413a834c93017f",
+      "source": "neon.com",
+      "sourceType": "well-known",
+      "sourceUrl": "https://neon.com",
+      "wellKnownDigest": "sha256:65dc855c58f162f818f14d1659d3bf4bfd0596310226e4d665e80387c936f386"
+    },
+    "neon-postgres": {
+      "computedHash": "fed7835b00369c12095a3c47ed7b5e69a2de389b4cb6fc8e2009f3cf67075183",
+      "source": "neon.com",
+      "sourceType": "well-known",
+      "sourceUrl": "https://neon.com",
+      "wellKnownDigest": "sha256:ce249968bed845a4e09ca0f516737723686bb39174d3e92e58f92e41678cd8d8"
+    },
+    "postgres-best-practices": {
+      "computedHash": "568b2ebe413dfe1e5672bec9c51c41f94dc14155c5b3fa807ec0d035d005047e",
+      "source": "neon.com",
+      "sourceType": "well-known",
+      "sourceUrl": "https://neon.com",
+      "wellKnownDigest": "sha256:469aa14484979964d742c204615ae9634fa0cc4cb460770050f9e57f4d61e84f"
+    }
+  },
+  "version": 2
+}

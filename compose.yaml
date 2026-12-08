@@ -1,0 +1,84 @@
+services:
+  # Dedicated one-off database migration service (run manually before rolling out `zyra`).
+  # Uses external Neon PostgreSQL via DATABASE_URL_UNPOOLED (directUrl in prisma/schema.prisma).
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    image: zyra-migrator:latest
+    profiles:
+      - migrate
+    restart: "no"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_URL_UNPOOLED: ${DATABASE_URL_UNPOOLED:-}
+    command: ["npx", "prisma", "migrate", "deploy"]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - zyra_net
+
+  # Primary production Zyra web application (connects externally to Neon PostgreSQL)
+  zyra:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    image: zyra:latest
+    container_name: zyra-app
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      APP_URL: ${APP_URL:-}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_URL_UNPOOLED: ${DATABASE_URL_UNPOOLED:-}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+      RESEND_SANDBOX_TO: ${RESEND_SANDBOX_TO:-}
+      ORG_TIMEZONE: ${ORG_TIMEZONE:-UTC}
+      ATTENDANCE_ONLINE_THRESHOLD_MINUTES: ${ATTENDANCE_ONLINE_THRESHOLD_MINUTES:-2}
+      ATTENDANCE_RECENT_THRESHOLD_MINUTES: ${ATTENDANCE_RECENT_THRESHOLD_MINUTES:-15}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-12}
+      SESSION_REMEMBER_TTL_DAYS: ${SESSION_REMEMBER_TTL_DAYS:-14}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - zyra_net
+
+networks:
+  zyra_net:
+    driver: bridge

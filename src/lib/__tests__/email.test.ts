@@ -1,0 +1,224 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+const { sendMock } = vi.hoisted(() => ({
+  sendMock: vi.fn(),
+}));
+
+vi.mock("resend", () => ({
+  Resend: class MockResend {
+    emails = {
+      send: sendMock,
+    };
+  },
+}));
+
+import {
+  buildResetPasswordUrl,
+  getAppBaseUrl,
+  getEmailFromAddress,
+  sendPasswordResetEmail,
+} from "@/lib/email";
+
+describe("email configuration, URL generation, and Resend delivery", () => {
+  const origAppUrl = process.env.APP_URL;
+  const origEmailFrom = process.env.EMAIL_FROM;
+  const origLegacyFrom = process.env.RESEND_FROM_EMAIL;
+  const origResendKey = process.env.RESEND_API_KEY;
+  const origSandboxTo = process.env.RESEND_SANDBOX_TO;
+  const origTestUseResend = process.env.ZYRA_TEST_USE_RESEND;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.ZYRA_TEST_USE_RESEND = "1";
+    process.env.RESEND_API_KEY = "re_test_mock_key_123456";
+    delete process.env.RESEND_FROM_EMAIL;
+    delete process.env.RESEND_SANDBOX_TO;
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    process.env.APP_URL = origAppUrl;
+    process.env.EMAIL_FROM = origEmailFrom;
+    process.env.RESEND_FROM_EMAIL = origLegacyFrom;
+    process.env.RESEND_API_KEY = origResendKey;
+    process.env.RESEND_SANDBOX_TO = origSandboxTo;
+    process.env.ZYRA_TEST_USE_RESEND = origTestUseResend;
+  });
+
+  describe("APP_URL validation and URL generation", () => {
+    test("uses local frontend URL in development", () => {
+      vi.stubEnv("NODE_ENV", "development");
+      process.env.APP_URL = "http://localhost:3000/";
+
+      expect(getAppBaseUrl()).toBe("http://localhost:3000");
+      expect(buildResetPasswordUrl("tok+abc/123")).toBe(
+        "http://localhost:3000/reset-password?token=tok%2Babc%2F123"
+      );
+    });
+
+    test("uses Render production HTTPS URL without localhost", () => {
+      vi.stubEnv("NODE_ENV", "production");
+      process.env.APP_URL = "https://your-frontend.onrender.com/";
+
+      const resetUrl = buildResetPasswordUrl("prod-token-999");
+      expect(resetUrl).toBe(
+        "https://your-frontend.onrender.com/reset-password?token=prod-token-999"
+      );
+      expect(resetUrl).not.toContain("localhost");
+    });
+
+    test("throws when APP_URL is missing", () => {
+      vi.stubEnv("NODE_ENV", "production");
+      delete process.env.APP_URL;
+
+      expect(() => getAppBaseUrl()).toThrow(/APP_URL/i);
+    });
+
+    test("throws when APP_URL is invalid", () => {
+      vi.stubEnv("NODE_ENV", "development");
+      process.env.APP_URL = "not-a-valid-url";
+      expect(() => getAppBaseUrl()).toThrow(/valid/i);
+
+      process.env.APP_URL = "ftp://files.example.com";
+      expect(() => getAppBaseUrl()).toThrow(/http/i);
+
+      process.env.APP_URL = "https://example.com?bad=1";
+      expect(() => getAppBaseUrl()).toThrow(/query/i);
+    });
+
+    test("prevents localhost or insecure HTTP URLs in production", () => {
+      vi.stubEnv("NODE_ENV", "production");
+
+      process.env.APP_URL = "http://localhost:3000";
+      expect(() => getAppBaseUrl()).toThrow(/localhost/i);
+
+      process.env.APP_URL = "https://localhost:3000";
+      expect(() => getAppBaseUrl()).toThrow(/localhost/i);
+
+      process.env.APP_URL = "http://127.0.0.1:3000";
+      expect(() => getAppBaseUrl()).toThrow(/localhost|loopback/i);
+
+      process.env.APP_URL = "http://your-frontend.onrender.com";
+      expect(() => getAppBaseUrl()).toThrow(/https/i);
+    });
+  });
+
+  describe("EMAIL_FROM validation", () => {
+    test("rejects missing, placeholder, or @resend.dev sender in production", () => {
+      vi.stubEnv("NODE_ENV", "production");
+
+      delete process.env.EMAIL_FROM;
+      expect(() => getEmailFromAddress()).toThrow(/EMAIL_FROM/i);
+
+      process.env.EMAIL_FROM = "Zyra Workforce <noreply@yourdomain.com>";
+      expect(() => getEmailFromAddress()).toThrow(/placeholder/i);
+
+      process.env.EMAIL_FROM = "Zyra Workforce <onboarding@resend.dev>";
+      expect(() => getEmailFromAddress()).toThrow(/resend\.dev/i);
+
+      process.env.EMAIL_FROM = "Zyra Workforce <noreply@zyra-app.example>";
+      expect(getEmailFromAddress()).toBe(
+        "Zyra Workforce <noreply@zyra-app.example>"
+      );
+    });
+  });
+
+  describe("Mocked Resend email delivery", () => {
+    test("sends password reset email with configured sender, APP_URL link, 60-minute expiry, and plain text", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      process.env.APP_URL = "https://zyra-portal.onrender.com";
+      process.env.EMAIL_FROM = "Zyra Workforce <noreply@zyra-portal.example>";
+
+      sendMock.mockResolvedValueOnce({
+        data: { id: "email_mock_123" },
+        error: null,
+      });
+
+      const result = await sendPasswordResetEmail({
+        recipientEmail: "employee@acme.example",
+        recipientName: "Alex Rivera",
+        resetToken: "raw-secure-token-xyz",
+        tokenRecordId: "tok_rec_1",
+      });
+
+      expect(result).toEqual({
+        sent: true,
+        emailId: "email_mock_123",
+      });
+
+      expect(sendMock).toHaveBeenCalledTimes(1);
+      const [payload] = sendMock.mock.calls[0] as [
+        {
+          from: string;
+          to: string[];
+          subject: string;
+          html: string;
+          text: string;
+        },
+      ];
+
+      expect(payload.from).toBe("Zyra Workforce <noreply@zyra-portal.example>");
+      expect(payload.to).toEqual(["employee@acme.example"]);
+      expect(payload.subject).toContain("Reset");
+      expect(payload.html).toContain(
+        "https://zyra-portal.onrender.com/reset-password?token=raw-secure-token-xyz"
+      );
+      expect(payload.text).toContain(
+        "https://zyra-portal.onrender.com/reset-password?token=raw-secure-token-xyz"
+      );
+      expect(payload.html).not.toContain("localhost");
+      expect(payload.text).not.toContain("localhost");
+      expect(payload.html).toContain("60 minutes");
+      expect(payload.text).toContain("60 minutes");
+      expect(payload.html).toContain("safely ignore this email");
+      expect(payload.text).toContain("safely ignore this email");
+      expect(payload.html).toContain("Zyra Workforce");
+    });
+
+    test("reports failure when Resend API returns an error", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      process.env.APP_URL = "https://zyra-portal.onrender.com";
+      process.env.EMAIL_FROM = "Zyra Workforce <noreply@zyra-portal.example>";
+
+      sendMock.mockResolvedValueOnce({
+        data: null,
+        error: {
+          name: "validation_error",
+          message: "Domain is not verified in Resend.",
+          statusCode: 403,
+        },
+      });
+
+      const result = await sendPasswordResetEmail({
+        recipientEmail: "employee@acme.example",
+        recipientName: "Alex Rivera",
+        resetToken: "raw-token-fail",
+        tokenRecordId: "tok_rec_fail",
+      });
+
+      expect(result.sent).toBe(false);
+      expect(result.emailId).toBeNull();
+      expect(result.errorCode).toBe("DOMAIN_NOT_VERIFIED");
+    });
+
+    test("reports failure when Resend throws a network error after retries", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      process.env.APP_URL = "https://zyra-portal.onrender.com";
+      process.env.EMAIL_FROM = "Zyra Workforce <noreply@zyra-portal.example>";
+
+      sendMock.mockRejectedValue(new Error("Resend upstream timeout"));
+
+      const result = await sendPasswordResetEmail({
+        recipientEmail: "employee@acme.example",
+        recipientName: "Alex Rivera",
+        resetToken: "raw-token-neterr",
+        tokenRecordId: "tok_rec_neterr",
+      });
+
+      expect(result.sent).toBe(false);
+      expect(result.emailId).toBeNull();
+      expect(result.errorCode).toBe("PROVIDER_ERROR");
+      expect(sendMock).toHaveBeenCalledTimes(3);
+    });
+  });
+});
