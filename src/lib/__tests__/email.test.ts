@@ -265,7 +265,58 @@ describe("email configuration, URL generation, and Resend delivery", () => {
       expect(result.sent).toBe(false);
       expect(result.emailId).toBeNull();
       expect(result.errorCode).toBe("PROVIDER_ERROR");
-      expect(sendMock).toHaveBeenCalledTimes(3);
+      expect(sendMock).toHaveBeenCalledTimes(2);
+    });
+
+    test("formats mail.codesnipper.site sender with https://zyra-8rid.onrender.com links across all email types", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      process.env.APP_URL = "https://zyra-8rid.onrender.com";
+      process.env.EMAIL_FROM = "Zyra Workforce <noreply@mail.codesnipper.site>";
+
+      sendMock
+        .mockResolvedValueOnce({ data: { id: "cs_emp_1" }, error: null })
+        .mockResolvedValueOnce({ data: { id: "cs_mgr_1" }, error: null })
+        .mockResolvedValueOnce({ data: { id: "cs_rst_1" }, error: null });
+
+      const empRes = await sendAccountInvitationEmail({
+        recipientEmail: "emp.test@gmail.com",
+        recipientName: "Emp Test",
+        employeeId: "EMP-TEST-0001",
+        roleLabel: "Employee",
+        departmentLabel: "Operations",
+        inviteToken: "emp-cs-tok",
+        tokenRecordId: "tok_cs_1",
+        accountKind: "employee",
+      });
+      const mgrRes = await sendAccountInvitationEmail({
+        recipientEmail: "mgr.test@outlook.com",
+        recipientName: "Mgr Test",
+        employeeId: "MGR-TEST-0001",
+        roleLabel: "Technical Manager",
+        departmentLabel: "Technical",
+        inviteToken: "mgr-cs-tok",
+        tokenRecordId: "tok_cs_2",
+        accountKind: "manager",
+      });
+      const rstRes = await sendPasswordResetEmail({
+        recipientEmail: "emp.test@gmail.com",
+        recipientName: "Emp Test",
+        resetToken: "rst-cs-tok",
+        tokenRecordId: "tok_cs_3",
+      });
+
+      expect(empRes).toEqual({ sent: true, emailId: "cs_emp_1" });
+      expect(mgrRes).toEqual({ sent: true, emailId: "cs_mgr_1" });
+      expect(rstRes).toEqual({ sent: true, emailId: "cs_rst_1" });
+
+      const payloads = sendMock.mock.calls.map(
+        (call) => call[0] as { from: string; text: string }
+      );
+      for (const p of payloads) {
+        expect(p.from).toBe("Zyra Workforce <noreply@mail.codesnipper.site>");
+        expect(p.text).toContain("https://zyra-8rid.onrender.com/reset-password?token=");
+        expect(p.text).not.toContain("localhost");
+      }
     });
 
     test("includes Employee ID in account invitation emails for all roles", async () => {

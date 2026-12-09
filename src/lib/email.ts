@@ -17,7 +17,7 @@ export interface EmailDeliveryResult {
   errorCode?: EmailErrorCode;
 }
 
-interface SendEmailInput {
+export interface SendEmailInput {
   to: string;
   subject: string;
   html: string;
@@ -25,6 +25,9 @@ interface SendEmailInput {
   idempotencyKey: string;
   tags?: Array<{ name: string; value: string }>;
 }
+
+const RESEND_REQUEST_TIMEOUT_MS = 8_000;
+const RESEND_MAX_ATTEMPTS = 2;
 
 const LOCAL_HOSTNAMES = new Set([
   "localhost",
@@ -62,21 +65,21 @@ export function formatEmailDeliveryErrorMessage(
     case "NOT_CONFIGURED":
       return "Email delivery is not configured on this server (RESEND_API_KEY is missing or invalid).";
     case "EMAIL_CONFIG_ERROR":
-      return "Outbound sender configuration error: set EMAIL_FROM to a valid sender address.";
+      return "Outbound sender configuration error: set EMAIL_FROM to a valid sender address (e.g. 'Zyra Workforce <noreply@mail.codesnipper.site>').";
     case "DOMAIN_NOT_VERIFIED":
-      return "Resend rejected external delivery because your sending domain is not verified. Verify your custom domain at resend.com/domains and set EMAIL_FROM to an address on that domain.";
+      return "Resend rejected external delivery because the sending domain is not verified. Verify your sending domain at resend.com/domains and set EMAIL_FROM to an address on that verified domain.";
     case "INVALID_RECIPIENT":
       return "The recipient email address is invalid and could not be delivered.";
     case "INVALID_APP_URL":
       return "Application URL (APP_URL) is missing or invalid for generating secure email links.";
     default:
-      return "Email delivery failed due to a Resend provider or network error. Please try again shortly.";
+      return "Email delivery failed due to a Resend API or network error. Please try again shortly.";
   }
 }
 
 /**
  * Resolves and validates the centralized outbound sender address from `EMAIL_FROM`
- * (supporting legacy `RESEND_FROM_EMAIL` only as an env fallback).
+ * (supporting `RESEND_FROM_EMAIL` as an env fallback).
  * Never falls back to a hardcoded testing sender or example domain.
  */
 export function getEmailFromAddress(): string {
@@ -91,7 +94,11 @@ export function getEmailFromAddress(): string {
     );
   }
 
-  if (configured.includes("yourdomain.com")) {
+  const lowerConfigured = configured.toLowerCase();
+  if (
+    lowerConfigured.includes("yourdomain.com") ||
+    lowerConfigured.includes("youraccount@gmail.com")
+  ) {
     throw new AppError(
       "EMAIL_FROM still contains a placeholder domain. Configure a real sender address.",
       500,
@@ -114,7 +121,7 @@ export function getEmailFromAddress(): string {
     addressPart.toLowerCase().endsWith("@resend.dev")
   ) {
     console.warn(
-      "[email] Using Resend test sender (@resend.dev) in production. External recipients require verifying a custom domain at resend.com/domains and updating EMAIL_FROM."
+      "[email] Using Resend test sender (@resend.dev) in production. External recipients require verifying your sending subdomain at resend.com/domains and updating EMAIL_FROM."
     );
   }
 
@@ -251,7 +258,8 @@ function classifyResendError(
   if (
     lowerMsg.includes("verify a domain") ||
     lowerMsg.includes("only send testing emails") ||
-    lowerMsg.includes("not verified")
+    lowerMsg.includes("not verified") ||
+    lowerMsg.includes("domain is not verified")
   ) {
     return "DOMAIN_NOT_VERIFIED";
   }
@@ -273,12 +281,55 @@ async function sleep(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+async function sendResendWithTimeout(
+  resend: Resend,
+  input: SendEmailInput,
+  from: string,
+  recipient: string
+) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      resend.emails.send(
+        {
+          from,
+          to: [recipient],
+          subject: input.subject,
+          html: input.html,
+          text: input.text,
+          tags: input.tags,
+        },
+        {
+          idempotencyKey: input.idempotencyKey.slice(0, 256),
+        }
+      ),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(
+            new Error(
+              `Resend API request timed out after ${RESEND_REQUEST_TIMEOUT_MS}ms.`
+            )
+          );
+        }, RESEND_REQUEST_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
+}
+
 function isTestEmailBypassed(): boolean {
   return (
     process.env.NODE_ENV === "test" && process.env.ZYRA_TEST_USE_RESEND !== "1"
   );
 }
 
+/**
+ * Sends a transactional HTML + plain-text email over HTTPS via the centralized Resend service.
+ * Never exposes API keys, tokens, or raw secrets in logs.
+ */
 export async function sendTransactionalEmail(
   input: SendEmailInput
 ): Promise<EmailDeliveryResult> {
@@ -329,27 +380,18 @@ export async function sendTransactionalEmail(
     };
   }
 
-  const maxAttempts = 3;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+  for (let attempt = 1; attempt <= RESEND_MAX_ATTEMPTS; attempt += 1) {
     try {
-      const { data, error } = await resend.emails.send(
-        {
-          from,
-          to: [recipient],
-          subject: input.subject,
-          html: input.html,
-          text: input.text,
-          tags: input.tags,
-        },
-        {
-          idempotencyKey: input.idempotencyKey.slice(0, 256),
-        }
+      const { data, error } = await sendResendWithTimeout(
+        resend,
+        input,
+        from,
+        recipient
       );
 
       if (!error) {
         console.info(
-          `[email] Sent "${input.subject}" id=${data?.id ?? "unknown"}`
+          `[email] Sent "${input.subject}" via Resend id=${data?.id ?? "unknown"}`
         );
         return {
           sent: true,
@@ -362,8 +404,8 @@ export async function sendTransactionalEmail(
           ? error.statusCode
           : undefined;
 
-      if (attempt < maxAttempts && isRetryableStatus(statusCode)) {
-        await sleep(300 * 2 ** (attempt - 1));
+      if (attempt < RESEND_MAX_ATTEMPTS && isRetryableStatus(statusCode)) {
+        await sleep(200 * 2 ** (attempt - 1));
         continue;
       }
 
@@ -377,8 +419,8 @@ export async function sendTransactionalEmail(
         errorCode: classifyResendError(error.message, statusCode),
       };
     } catch (err) {
-      if (attempt < maxAttempts) {
-        await sleep(300 * 2 ** (attempt - 1));
+      if (attempt < RESEND_MAX_ATTEMPTS) {
+        await sleep(200 * 2 ** (attempt - 1));
         continue;
       }
       const message = err instanceof Error ? err.message : "Network error";
@@ -403,6 +445,7 @@ export async function sendTransactionalEmail(
 }
 
 function buildBrandedEmailShell(options: {
+  badgeText: string;
   preheader: string;
   heading: string;
   greeting: string;
@@ -411,6 +454,7 @@ function buildBrandedEmailShell(options: {
   ctaUrl: string;
   footerNotice: string;
 }): string {
+  const safeBadge = escapeHtml(options.badgeText);
   const safePreheader = escapeHtml(options.preheader);
   const safeHeading = escapeHtml(options.heading);
   const safeGreeting = escapeHtml(options.greeting);
@@ -440,7 +484,12 @@ function buildBrandedEmailShell(options: {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;overflow:hidden;">
           <tr>
             <td style="background-color:#1F3A5F;padding:20px 28px;border-bottom:3px solid #2A7F8E;">
-              <span style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#FFFFFF;">Zyra Workforce</span>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="font-family:Arial,Helvetica,sans-serif;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#FFFFFF;">Zyra Workforce</td>
+                  <td align="right" style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:600;letter-spacing:0.04em;color:#CBD5E1;text-transform:uppercase;">${safeBadge}</td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>
@@ -477,7 +526,7 @@ function buildBrandedEmailShell(options: {
 </html>`;
 }
 
-export async function sendAccountInvitationEmail(params: {
+export interface InvitationEmailParams {
   recipientEmail: string;
   recipientName: string;
   employeeId?: string | null;
@@ -485,8 +534,13 @@ export async function sendAccountInvitationEmail(params: {
   departmentLabel: string;
   inviteToken: string;
   tokenRecordId: string;
+  accountKind?: "employee" | "manager";
   requestOrigin?: string | null;
-}): Promise<EmailDeliveryResult> {
+}
+
+export async function sendAccountInvitationEmail(
+  params: InvitationEmailParams
+): Promise<EmailDeliveryResult> {
   if (isTestEmailBypassed()) {
     return {
       sent: false,
@@ -514,39 +568,75 @@ export async function sendAccountInvitationEmail(params: {
     };
   }
 
+  const isManager =
+    params.accountKind === "manager" ||
+    (params.accountKind === undefined &&
+      params.roleLabel.toLowerCase().includes("manager"));
+
   const safeRole = escapeHtml(params.roleLabel);
   const safeDept = escapeHtml(params.departmentLabel);
-  const safeEmployeeId = params.employeeId ? escapeHtml(params.employeeId) : null;
+  const safeEmployeeId = params.employeeId
+    ? escapeHtml(params.employeeId)
+    : null;
+
+  const subject = isManager
+    ? "Activate your Zyra Workforce Manager account"
+    : "Activate your Zyra Workforce account";
+  const heading = isManager
+    ? "Activate your Zyra Workforce Manager account"
+    : "Activate your Zyra Workforce account";
+  const badgeText = isManager ? "Department Leadership" : "Employee Onboarding";
+  const ctaLabel = isManager
+    ? "Activate Manager Account"
+    : "Set Password & Activate Account";
+
+  const roleSummaryHtml = isManager
+    ? `An administrator has provisioned your Zyra Workforce leadership account as <strong>${safeRole}</strong> overseeing the <strong>${safeDept}</strong> department.`
+    : `An administrator has provisioned your Zyra Workforce employee account as <strong>${safeRole}</strong> in <strong>${safeDept}</strong>.`;
+
+  const roleGuidanceHtml = isManager
+    ? "Once activated, your manager portal gives you access to department employee rosters, project coordination, task assignments, and team attendance tracking."
+    : "Once activated, your employee workspace gives you access to assigned tasks, department projects, work-session tracking, and attendance history.";
 
   const bodyParagraphs = [
-    `An administrator has provisioned your Zyra Workforce account as <strong>${safeRole}</strong> (${safeDept}).`,
+    roleSummaryHtml,
     ...(safeEmployeeId
       ? [
           `<span style="display:inline-block;padding:10px 14px;border-radius:6px;background-color:#F8FAFC;border:1px solid #CBD5E1;font-size:14px;color:#0F172A;">Your Employee ID: <strong style="font-family:monospace;letter-spacing:0.03em;color:#1F3A5F;">${safeEmployeeId}</strong></span><br /><span style="display:inline-block;margin-top:6px;font-size:13px;color:#475569;">Use your work email or Employee ID alongside your password to sign in once activated.</span>`,
         ]
       : []),
+    roleGuidanceHtml,
     "Complete onboarding by setting your password using the button below. This link will expire in <strong>48 hours</strong> and can only be used once.",
   ];
 
   const html = buildBrandedEmailShell({
-    preheader:
-      "Activate your Zyra Workforce account by setting a password within 48 hours.",
-    heading: "Activate your Zyra Workforce account",
+    badgeText,
+    preheader: isManager
+      ? "Activate your Zyra Workforce Manager account within 48 hours."
+      : "Activate your Zyra Workforce account by setting a password within 48 hours.",
+    heading,
     greeting: `Hello ${params.recipientName},`,
     bodyParagraphs,
-    ctaLabel: "Set Password & Activate Account",
+    ctaLabel,
     ctaUrl: setupUrl,
     footerNotice:
       "If you were not expecting an invitation to Zyra Workforce, you can safely ignore this email.",
   });
 
   const text = [
-    "Zyra Workforce — Account Activation",
+    isManager
+      ? "Zyra Workforce — Manager Account Activation"
+      : "Zyra Workforce — Employee Onboarding",
     "",
     `Hello ${params.recipientName},`,
     "",
-    `An administrator has created your account as ${params.roleLabel} (${params.departmentLabel}).`,
+    isManager
+      ? `An administrator has created your leadership account as ${params.roleLabel} overseeing ${params.departmentLabel}.`
+      : `An administrator has created your account as ${params.roleLabel} (${params.departmentLabel}).`,
     ...(params.employeeId ? [`Your Employee ID: ${params.employeeId}`] : []),
+    isManager
+      ? "Once activated, you can manage your department employees, projects, task assignments, and attendance history."
+      : "Once activated, you can view assigned tasks, projects, and attendance history.",
     "Complete onboarding by setting your password using the secure link below (use your work email or Employee ID to sign in once activated).",
     "Security notice: This link expires in 48 hours and can only be used once.",
     "",
@@ -557,12 +647,24 @@ export async function sendAccountInvitationEmail(params: {
 
   return sendTransactionalEmail({
     to: params.recipientEmail,
-    subject: "Activate your Zyra Workforce account",
+    subject,
     html,
     text,
-    idempotencyKey: `account-invite/${params.tokenRecordId}`,
+    idempotencyKey: `account-invite/${isManager ? "manager" : "employee"}/${params.tokenRecordId}`,
     tags: [{ name: "category", value: "account_invite" }],
   });
+}
+
+export async function sendEmployeeInvitationEmail(
+  params: Omit<InvitationEmailParams, "accountKind">
+): Promise<EmailDeliveryResult> {
+  return sendAccountInvitationEmail({ ...params, accountKind: "employee" });
+}
+
+export async function sendManagerInvitationEmail(
+  params: Omit<InvitationEmailParams, "accountKind">
+): Promise<EmailDeliveryResult> {
+  return sendAccountInvitationEmail({ ...params, accountKind: "manager" });
 }
 
 export async function sendPasswordResetEmail(params: {
@@ -599,6 +701,7 @@ export async function sendPasswordResetEmail(params: {
   }
 
   const html = buildBrandedEmailShell({
+    badgeText: "Security",
     preheader:
       "Reset your Zyra Workforce password. This single-use link expires in 60 minutes.",
     heading: "Reset your password",
