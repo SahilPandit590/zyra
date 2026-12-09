@@ -30,6 +30,7 @@ interface UserItem {
   createdAt: string;
   manager: { id: string; name: string; email: string } | null;
   _count: { directReports: number; assignedTasks: number };
+  passwordResetTokens?: Array<{ expiresAt: string }>;
 }
 
 const MANAGER_ROLE_FOR_DEPT: Record<string, string> = {
@@ -394,19 +395,34 @@ export function UsersWorkspace({
       key: "status",
       header: "Status",
       sortValue: (u) => (u.isActive ? 1 : 0),
-      render: (u) => (
-        <div className="flex flex-col gap-1 items-start">
-          <StatusBadge status={u.isActive ? "ACTIVE" : "INACTIVE"} />
-          {!u.passwordSetAt ? (
-            <span
-              className="text-[11px] text-[#D97706]"
-              title="Account stays Pending invite until the user sets their password via the onboarding link."
-            >
-              Pending invite
-            </span>
-          ) : null}
-        </div>
-      ),
+      render: (u) => {
+        const activeInvite = u.passwordResetTokens?.[0];
+        const hasValidActiveInvite = Boolean(
+          activeInvite && new Date(activeInvite.expiresAt).getTime() > Date.now()
+        );
+        return (
+          <div className="flex flex-col gap-1 items-start">
+            <StatusBadge status={u.isActive ? "ACTIVE" : "INACTIVE"} />
+            {!u.passwordSetAt ? (
+              hasValidActiveInvite ? (
+                <span
+                  className="text-[11px] text-[#D97706]"
+                  title="Invitation email delivered; awaiting user password setup."
+                >
+                  Pending invite
+                </span>
+              ) : (
+                <span
+                  className="text-[11px] font-medium text-[#DC2626]"
+                  title="No active invitation email delivered or previous invite expired. Click Resend Invite after fixing email configuration."
+                >
+                  Invite not sent
+                </span>
+              )
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       key: "createdAt",
@@ -653,11 +669,9 @@ export function UsersWorkspace({
             />
           </FormField>
 
-          {createForm.role === "EMPLOYEE" ? (
-            <p className="text-xs text-[#667085] rounded-[6px] bg-[#F8FAFC] border border-[#E5E7EB] px-3 py-2">
-              An immutable Employee ID (format <span className="font-mono font-medium text-[#172B4D]">FIRSTNAME-LASTNAME-0001</span>) will be generated automatically upon creation.
-            </p>
-          ) : null}
+          <p className="text-xs text-[#667085] rounded-[6px] bg-[#F8FAFC] border border-[#E5E7EB] px-3 py-2">
+            An immutable Employee ID (format <span className="font-mono font-medium text-[#172B4D]">FIRSTNAME-LASTNAME-0001</span>) will be generated automatically upon creation and included in the invitation email.
+          </p>
 
           <div className="flex justify-end gap-2 pt-2">
             <Button
@@ -687,7 +701,7 @@ export function UsersWorkspace({
               <span className="text-[#667085]">Employee ID</span>
               <EmployeeIdBadge
                 employeeId={detailUser.employeeId}
-                fallback="Not applicable (Manager / Admin)"
+                fallback="Not assigned"
               />
             </div>
             <div className="flex items-center justify-between py-2 border-b border-[#E5E7EB]">

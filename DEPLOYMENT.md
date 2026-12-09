@@ -12,7 +12,7 @@ This guide covers building, migrating, deploying, securing, updating, and backin
   - Prisma migrations use unpooled direct `DATABASE_URL_UNPOOLED` (`directUrl` in `prisma/schema.prisma`).
   - There is **no local Postgres container** in `compose.yaml`.
 - **Sessions & security**: Opaque 256-bit tokens hashed with SHA-256 stored in Neon PostgreSQL (`Session` table), Argon2id password hashing (`@node-rs/argon2`), `HttpOnly; SameSite=Lax` cookies with automatic HTTPS awareness (`X-Forwarded-Proto: https` or `APP_URL=https://...`), and same-origin CSRF checks.
-- **Transactional email**: Optional at boot, required for onboarding invites & password resets via Resend (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`).
+- **Transactional email**: Optional at boot, required for onboarding invites & password resets via Resend (`RESEND_API_KEY`, `EMAIL_FROM`).
 
 ---
 
@@ -49,7 +49,7 @@ Edit `.env` and populate your real production values:
 - `NEXT_PUBLIC_SITE_URL`: Public HTTPS origin (e.g., `https://zyra.yourdomain.com`) — **needed both at build time and runtime**
 - `APP_URL`: Same public HTTPS origin (`https://zyra.yourdomain.com`)
 - `SESSION_COOKIE_SECURE`: `"true"` behind HTTPS (or leave empty to auto-detect from `X-Forwarded-Proto` / `APP_URL`)
-- `RESEND_API_KEY` & `EMAIL_FROM`: Resend credentials and verified sender (e.g. `Zyra Workforce <noreply@yourdomain.com>`; production rejects `@resend.dev` test senders and never prefix keys with `NEXT_PUBLIC_`)
+- `RESEND_API_KEY` & `EMAIL_FROM`: Resend credentials and verified sender (e.g. `Zyra Workforce <noreply@yourdomain.com>`; never prefix keys with `NEXT_PUBLIC_`)
 
 ### 3.3 Build the Docker image
 
@@ -241,7 +241,7 @@ Configure these in **Render → Service → Environment** (never commit secrets 
 | `DATABASE_URL` | Neon **pooled** connection string (`-pooler...sslmode=require`) | **Yes** |
 | `DATABASE_URL_UNPOOLED` | Neon **direct** connection string (used by Prisma `directUrl` for migrations) | **Yes** |
 | `RESEND_API_KEY` | Resend API key (`re_...`) scoped to sending emails | **Yes** |
-| `EMAIL_FROM` | `Zyra Workforce <noreply@yourdomain.com>` (verified Resend custom domain; `@resend.dev` is rejected in production) | No |
+| `EMAIL_FROM` | `Zyra Workforce <noreply@yourdomain.com>` (verified Resend custom domain; external recipients require domain verification) | No |
 | `ORG_TIMEZONE` | `UTC` (or your IANA timezone) | No |
 
 ### Applying Migrations on Render
@@ -256,11 +256,11 @@ npx prisma migrate deploy
 
 ## 9. Manual Resend Domain Setup
 
-Because `onboarding@resend.dev` is restricted to testing emails to your own Resend account email (and is blocked in Zyra production mode), complete these steps before going live:
+Because `onboarding@resend.dev` is restricted by Resend to testing emails to your own Resend account email, complete these steps before sending invites or password resets to arbitrary external recipients:
 
 1. Open [Resend Domains](https://resend.com/domains) and click **Add Domain** (e.g., `mail.yourdomain.com` or `yourdomain.com`).
 2. Add the DNS records shown by Resend (**SPF**, **DKIM**, and optional **DMARC**) in your DNS provider (Cloudflare, Route 53, Namecheap, etc.).
 3. Wait until Resend shows **Verified** for the domain.
 4. Create a **Sending access** API key in Resend restricted to your verified domain and save it as `RESEND_API_KEY` in Render / `.env`.
-5. Set `EMAIL_FROM="Zyra Workforce <noreply@yourdomain.com>"` (using your verified domain) and ensure `RESEND_SANDBOX_TO` is unset.
-6. Verify external delivery by submitting `/forgot-password` for a real external inbox.
+5. Set `EMAIL_FROM="Zyra Workforce <noreply@yourdomain.com>"` (using your verified domain).
+6. Verify external delivery by creating a test user or submitting `/forgot-password` for a real external inbox.

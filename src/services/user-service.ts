@@ -9,7 +9,10 @@ import {
   ROLE_LABELS,
   validateRoleDepartmentCombination,
 } from "@/lib/constants";
-import { sendAccountInvitationEmail } from "@/lib/email";
+import {
+  formatEmailDeliveryErrorMessage,
+  sendAccountInvitationEmail,
+} from "@/lib/email";
 import {
   computeNextEmployeeId,
   normalizeEmployeeIdPrefix,
@@ -45,6 +48,17 @@ export const SAFE_USER_SELECT = {
     select: {
       directReports: true,
       assignedTasks: true,
+    },
+  },
+  passwordResetTokens: {
+    where: {
+      purpose: "ACCOUNT_INVITE" as const,
+      usedAt: null,
+    },
+    orderBy: { createdAt: "desc" as const },
+    take: 1,
+    select: {
+      expiresAt: true,
     },
   },
 } satisfies Prisma.UserSelect;
@@ -398,36 +412,62 @@ export async function createUser(
 
   let invitationEmailSent = false;
   let invitationEmailError: string | null = null;
-  try {
-    const emailResult = await sendAccountInvitationEmail({
-      recipientEmail: createdUser.email,
-      recipientName: createdUser.name,
-      employeeId: createdUser.employeeId,
-      roleLabel: ROLE_LABELS[createdUser.role],
-      departmentLabel: createdUser.department
-        ? DEPARTMENT_LABELS[createdUser.department]
-        : "Organization",
-      inviteToken: rawInviteToken,
-      tokenRecordId: tokenId,
-      requestOrigin,
-    });
-    invitationEmailSent = emailResult.sent;
-    if (!emailResult.sent && emailResult.errorCode !== "TEST_MODE") {
-      invitationEmailError =
-        emailResult.skippedReason ?? "Failed to send onboarding invitation email.";
-    }
-  } catch (error) {
-    invitationEmailError =
-      error instanceof Error ? error.message : "Email delivery failed.";
-    console.warn(
-      `[email] Invitation email skipped during user creation: ${invitationEmailError}`
+  let invitationEmailErrorCode: string | null = null;
+  let returnedUser = createdUser;
+
+  const emailResult = await sendAccountInvitationEmail({
+    recipientEmail: createdUser.email,
+    recipientName: createdUser.name,
+    employeeId: createdUser.employeeId,
+    roleLabel: ROLE_LABELS[createdUser.role],
+    departmentLabel: createdUser.department
+      ? DEPARTMENT_LABELS[createdUser.department]
+      : "Organization",
+    inviteToken: rawInviteToken,
+    tokenRecordId: tokenId,
+    requestOrigin,
+  });
+
+  if (emailResult.sent) {
+    invitationEmailSent = true;
+  } else if (emailResult.errorCode !== "TEST_MODE") {
+    invitationEmailErrorCode = emailResult.errorCode ?? "PROVIDER_ERROR";
+    invitationEmailError = formatEmailDeliveryErrorMessage(
+      emailResult.errorCode
     );
+
+    // Prevent leaving an active, undelivered invitation token in the database.
+    await prisma
+      .$transaction(async (tx) => {
+        await tx.passwordResetToken.updateMany({
+          where: { id: tokenId, usedAt: null },
+          data: { usedAt: new Date() },
+        });
+        await writeAuditLog(
+          {
+            actorId: actor.id,
+            action: "USER_INVITE_FAILED",
+            targetType: "USER",
+            targetId: createdUser.id,
+            metadata: { errorCode: invitationEmailErrorCode },
+            ipAddress,
+          },
+          tx
+        );
+      }, TX_OPTIONS)
+      .catch(() => {});
+
+    returnedUser = {
+      ...createdUser,
+      passwordResetTokens: [],
+    };
   }
 
   return {
-    user: createdUser,
+    user: returnedUser,
     invitationEmailSent,
     invitationEmailError,
+    invitationEmailErrorCode,
   };
 }
 
@@ -955,9 +995,28 @@ export async function resendUserInvitation(
   });
 
   if (!emailResult.sent && emailResult.errorCode !== "TEST_MODE") {
+    await prisma
+      .$transaction(async (tx) => {
+        await tx.passwordResetToken.updateMany({
+          where: { id: tokenId, usedAt: null },
+          data: { usedAt: new Date() },
+        });
+        await writeAuditLog(
+          {
+            actorId: actor.id,
+            action: "USER_INVITE_FAILED",
+            targetType: "USER",
+            targetId: user.id,
+            metadata: { errorCode: emailResult.errorCode ?? "PROVIDER_ERROR" },
+            ipAddress,
+          },
+          tx
+        );
+      }, TX_OPTIONS)
+      .catch(() => {});
+
     throw new AppError(
-      emailResult.skippedReason ??
-        "Unable to send invitation email right now.",
+      formatEmailDeliveryErrorMessage(emailResult.errorCode),
       502,
       emailResult.errorCode ?? "EMAIL_DELIVERY_FAILED"
     );

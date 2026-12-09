@@ -39,7 +39,12 @@ describe("Password Reset & Email Delivery Integration (Mocked Resend)", () => {
 
   beforeAll(async () => {
     const leftover = await prisma.user.findMany({
-      where: { email: { startsWith: "pwreset-" } },
+      where: {
+        OR: [
+          { email: { startsWith: "pwreset-" } },
+          { email: { startsWith: "pending-pwreset-" } },
+        ],
+      },
       select: { id: true },
     });
     if (leftover.length > 0) {
@@ -339,18 +344,36 @@ describe("Password Reset & Email Delivery Integration (Mocked Resend)", () => {
       },
     });
 
-    const created = await createUser(adminActor, {
-      name: "Pending Manager",
-      email: pendingEmail,
-      role: UserRole.FINANCE_MANAGER,
-      department: Department.FINANCE,
-      jobTitle: "Finance Lead",
+    const existingManager = await prisma.user.findFirst({
+      where: {
+        isActive: true,
+        department: { not: null },
+        role: { notIn: [UserRole.ADMIN, UserRole.EMPLOYEE] },
+      },
+      select: { department: true },
     });
 
-    expect(created.invitationEmailSent).toBe(false);
-    expect(created.invitationEmailError).toContain("Domain not verified");
+    const created = existingManager?.department
+      ? await createUser(adminActor, {
+          name: "Pending Employee",
+          email: pendingEmail,
+          role: UserRole.EMPLOYEE,
+          department: existingManager.department,
+          jobTitle: "Operations Specialist",
+        })
+      : await createUser(adminActor, {
+          name: "Pending Manager",
+          email: pendingEmail,
+          role: UserRole.FINANCE_MANAGER,
+          department: Department.FINANCE,
+          jobTitle: "Finance Lead",
+        });
 
     try {
+      expect(created.invitationEmailSent).toBe(false);
+      expect(created.invitationEmailErrorCode).toBe("DOMAIN_NOT_VERIFIED");
+      expect(created.invitationEmailError).toContain("domain is not verified");
+
       sendMock.mockResolvedValueOnce({
         data: { id: "invite_resent_1" },
         error: null,

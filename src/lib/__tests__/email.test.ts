@@ -14,6 +14,7 @@ vi.mock("resend", () => ({
 
 import {
   buildResetPasswordUrl,
+  formatEmailDeliveryErrorMessage,
   getAppBaseUrl,
   getEmailFromAddress,
   sendAccountInvitationEmail,
@@ -303,6 +304,69 @@ describe("email configuration, URL generation, and Resend delivery", () => {
       expect(payload.text).toContain(
         "https://zyra-portal.onrender.com/reset-password?token=invite-token-abc&mode=invite"
       );
+    });
+
+    test("handles missing RESEND_API_KEY, missing EMAIL_FROM, invalid recipient, and missing APP_URL cleanly", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      process.env.APP_URL = "https://zyra-portal.onrender.com";
+      process.env.EMAIL_FROM = "Zyra Workforce <noreply@zyra-portal.example>";
+
+      // Missing RESEND_API_KEY
+      delete process.env.RESEND_API_KEY;
+      const missingKeyRes = await sendAccountInvitationEmail({
+        recipientEmail: "external.user@othercompany.example",
+        recipientName: "External User",
+        employeeId: "EXTERNAL-USER-0001",
+        roleLabel: "Employee",
+        departmentLabel: "Operations",
+        inviteToken: "tok-1",
+        tokenRecordId: "rec-1",
+      });
+      expect(missingKeyRes.sent).toBe(false);
+      expect(missingKeyRes.errorCode).toBe("NOT_CONFIGURED");
+      expect(formatEmailDeliveryErrorMessage(missingKeyRes.errorCode)).toContain(
+        "RESEND_API_KEY"
+      );
+
+      // Missing EMAIL_FROM
+      process.env.RESEND_API_KEY = "re_test_mock_key_123456";
+      delete process.env.EMAIL_FROM;
+      const missingFromRes = await sendPasswordResetEmail({
+        recipientEmail: "external.user@othercompany.example",
+        recipientName: "External User",
+        resetToken: "tok-2",
+        tokenRecordId: "rec-2",
+      });
+      expect(missingFromRes.sent).toBe(false);
+      expect(missingFromRes.errorCode).toBe("EMAIL_CONFIG_ERROR");
+
+      // Invalid recipient email
+      process.env.EMAIL_FROM = "Zyra Workforce <noreply@zyra-portal.example>";
+      const invalidRecipientRes = await sendAccountInvitationEmail({
+        recipientEmail: "invalid-email-address",
+        recipientName: "Bad Email",
+        roleLabel: "Employee",
+        departmentLabel: "Technical",
+        inviteToken: "tok-3",
+        tokenRecordId: "rec-3",
+      });
+      expect(invalidRecipientRes.sent).toBe(false);
+      expect(invalidRecipientRes.errorCode).toBe("INVALID_RECIPIENT");
+      expect(sendMock).not.toHaveBeenCalled();
+
+      // Missing production APP_URL returns INVALID_APP_URL cleanly
+      delete process.env.APP_URL;
+      const missingUrlRes = await sendAccountInvitationEmail({
+        recipientEmail: "external.user@othercompany.example",
+        recipientName: "External User",
+        roleLabel: "Employee",
+        departmentLabel: "Technical",
+        inviteToken: "tok-4",
+        tokenRecordId: "rec-4",
+      });
+      expect(missingUrlRes.sent).toBe(false);
+      expect(missingUrlRes.errorCode).toBe("INVALID_APP_URL");
+      expect(sendMock).not.toHaveBeenCalled();
     });
   });
 });

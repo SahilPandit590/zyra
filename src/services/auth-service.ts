@@ -230,13 +230,38 @@ export async function requestPasswordReset(
     return created;
   }, TX_OPTIONS);
 
-  return sendPasswordResetEmail({
+  const delivery = await sendPasswordResetEmail({
     recipientEmail: user.email,
     recipientName: user.name,
     resetToken: rawResetToken,
     tokenRecordId: tokenRecord.id,
     requestOrigin,
   });
+
+  if (!delivery.sent && delivery.errorCode !== "TEST_MODE") {
+    // Do not leave an unused reset token active if the email was never delivered.
+    await prisma
+      .$transaction(async (tx) => {
+        await tx.passwordResetToken.updateMany({
+          where: { id: tokenRecord.id, usedAt: null },
+          data: { usedAt: new Date() },
+        });
+        await writeAuditLog(
+          {
+            actorId: user.id,
+            action: "PASSWORD_RESET_EMAIL_FAILED",
+            targetType: "USER",
+            targetId: user.id,
+            metadata: { errorCode: delivery.errorCode ?? "PROVIDER_ERROR" },
+            ipAddress,
+          },
+          tx
+        );
+      }, TX_OPTIONS)
+      .catch(() => {});
+  }
+
+  return delivery;
 }
 
 export async function consumeResetOrInviteToken(

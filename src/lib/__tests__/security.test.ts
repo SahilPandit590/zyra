@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { shouldUseSecureCookies } from "../auth";
-import { resolveSandboxDeliveryRecipient } from "../email";
 import { checkRateLimit, clearRateLimit } from "../rate-limit";
 import {
   generateSecureToken,
@@ -82,40 +81,6 @@ describe("security helpers", () => {
       delete process.env.SESSION_COOKIE_SECURE;
       process.env.APP_URL = "https://zyra.example.com";
       expect(shouldUseSecureCookies()).toBe(true);
-    });
-  });
-
-  describe("Resend sandbox email routing", () => {
-    const origFrom = process.env.EMAIL_FROM;
-    const origLegacyFrom = process.env.RESEND_FROM_EMAIL;
-    const origSandbox = process.env.RESEND_SANDBOX_TO;
-    const origNodeEnv = process.env.NODE_ENV;
-
-    afterEach(() => {
-      process.env.EMAIL_FROM = origFrom;
-      process.env.RESEND_FROM_EMAIL = origLegacyFrom;
-      process.env.RESEND_SANDBOX_TO = origSandbox;
-      vi.stubEnv("NODE_ENV", origNodeEnv ?? "test");
-    });
-
-    test("routes @resend.dev emails to RESEND_SANDBOX_TO in non-production when configured", () => {
-      vi.stubEnv("NODE_ENV", "development");
-      process.env.EMAIL_FROM = "Zyra Workforce <onboarding@resend.dev>";
-      process.env.RESEND_SANDBOX_TO = "owner@example.com";
-      expect(resolveSandboxDeliveryRecipient("user@other.com")).toEqual({
-        recipient: "owner@example.com",
-        isSandboxRedirect: true,
-      });
-    });
-
-    test("ignores RESEND_SANDBOX_TO once a verified custom domain sender is configured", () => {
-      vi.stubEnv("NODE_ENV", "development");
-      process.env.EMAIL_FROM = "Zyra <no-reply@zyra.example.com>";
-      process.env.RESEND_SANDBOX_TO = "owner@example.com";
-      expect(resolveSandboxDeliveryRecipient("user@other.com")).toEqual({
-        recipient: "user@other.com",
-        isSandboxRedirect: false,
-      });
     });
   });
 });

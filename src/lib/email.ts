@@ -1,16 +1,20 @@
 import { Resend } from "resend";
 import { AppError } from "@/lib/errors";
 
+export type EmailErrorCode =
+  | "TEST_MODE"
+  | "NOT_CONFIGURED"
+  | "EMAIL_CONFIG_ERROR"
+  | "DOMAIN_NOT_VERIFIED"
+  | "INVALID_RECIPIENT"
+  | "INVALID_APP_URL"
+  | "PROVIDER_ERROR";
+
 export interface EmailDeliveryResult {
   sent: boolean;
   emailId: string | null;
   skippedReason?: string;
-  errorCode?:
-    | "TEST_MODE"
-    | "NOT_CONFIGURED"
-    | "EMAIL_CONFIG_ERROR"
-    | "DOMAIN_NOT_VERIFIED"
-    | "PROVIDER_ERROR";
+  errorCode?: EmailErrorCode;
 }
 
 interface SendEmailInput {
@@ -30,6 +34,8 @@ const LOCAL_HOSTNAMES = new Set([
   "[::1]",
 ]);
 
+const EMAIL_ADDRESS_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 function isLocalHostname(hostname: string): boolean {
   const normalized = hostname.toLowerCase();
   return (
@@ -46,10 +52,32 @@ function getResendClient(): Resend | null {
 }
 
 /**
- * Resolves and validates the outbound sender address from `EMAIL_FROM`
- * (falling back to legacy `RESEND_FROM_EMAIL` only if explicitly set in env).
- * Never falls back to a hardcoded testing sender, and rejects Resend's testing
- * address in production builds/environments.
+ * Formats safe, actionable error messages for admin and recovery endpoints
+ * without exposing Resend API keys, tokens, or raw provider internals.
+ */
+export function formatEmailDeliveryErrorMessage(
+  errorCode?: EmailErrorCode | null
+): string {
+  switch (errorCode) {
+    case "NOT_CONFIGURED":
+      return "Email delivery is not configured on this server (RESEND_API_KEY is missing or invalid).";
+    case "EMAIL_CONFIG_ERROR":
+      return "Outbound sender configuration error: set EMAIL_FROM to a valid sender address.";
+    case "DOMAIN_NOT_VERIFIED":
+      return "Resend rejected external delivery because your sending domain is not verified. Verify your custom domain at resend.com/domains and set EMAIL_FROM to an address on that domain.";
+    case "INVALID_RECIPIENT":
+      return "The recipient email address is invalid and could not be delivered.";
+    case "INVALID_APP_URL":
+      return "Application URL (APP_URL) is missing or invalid for generating secure email links.";
+    default:
+      return "Email delivery failed due to a Resend provider or network error. Please try again shortly.";
+  }
+}
+
+/**
+ * Resolves and validates the centralized outbound sender address from `EMAIL_FROM`
+ * (supporting legacy `RESEND_FROM_EMAIL` only as an env fallback).
+ * Never falls back to a hardcoded testing sender or example domain.
  */
 export function getEmailFromAddress(): string {
   const configured =
@@ -71,10 +99,9 @@ export function getEmailFromAddress(): string {
     );
   }
 
-  // Extract address portion if formatted as "Display Name <email@domain>"
   const bracketMatch = configured.match(/<([^<>]+)>$/);
   const addressPart = (bracketMatch ? bracketMatch[1] : configured).trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(addressPart)) {
+  if (!EMAIL_ADDRESS_REGEX.test(addressPart)) {
     throw new AppError(
       "EMAIL_FROM must be a valid email address or 'Name <email@domain>' format.",
       500,
@@ -87,45 +114,11 @@ export function getEmailFromAddress(): string {
     addressPart.toLowerCase().endsWith("@resend.dev")
   ) {
     console.warn(
-      "[email] Using Resend test sender (@resend.dev) in production. Only the Resend account's verified owner email can receive mail until a custom domain is verified at resend.com/domains."
+      "[email] Using Resend test sender (@resend.dev) in production. External recipients require verifying a custom domain at resend.com/domains and updating EMAIL_FROM."
     );
   }
 
   return configured;
-}
-
-/**
- * Optional local/sandbox routing strictly for non-production development when
- * `RESEND_SANDBOX_TO` is explicitly configured alongside a `@resend.dev` sender.
- */
-export function resolveSandboxDeliveryRecipient(intendedTo: string): {
-  recipient: string;
-  isSandboxRedirect: boolean;
-} {
-  if (process.env.NODE_ENV === "production") {
-    return {
-      recipient: intendedTo,
-      isSandboxRedirect: false,
-    };
-  }
-
-  const fromAddress = getEmailFromAddress().toLowerCase();
-  const sandboxTarget = process.env.RESEND_SANDBOX_TO?.trim();
-  if (
-    fromAddress.includes("@resend.dev") &&
-    sandboxTarget &&
-    sandboxTarget.includes("@") &&
-    sandboxTarget.toLowerCase() !== intendedTo.trim().toLowerCase()
-  ) {
-    return {
-      recipient: sandboxTarget,
-      isSandboxRedirect: true,
-    };
-  }
-  return {
-    recipient: intendedTo,
-    isSandboxRedirect: false,
-  };
 }
 
 function validateCandidateBaseUrl(raw: string): string {
@@ -180,14 +173,10 @@ function validateCandidateBaseUrl(raw: string): string {
 
 /**
  * Validates and resolves the global application base URL for invites & password resets:
- * 1. `APP_URL` (explicit configured frontend URL)
- * 2. `NEXT_PUBLIC_SITE_URL` (global site URL)
- * 3. `RENDER_EXTERNAL_URL` (Render automatic external URL)
- * 4. `requestOrigin` (forwarded HTTPS host from an active request)
- *
- * In production (`NODE_ENV=production`), rejects localhost/loopback hosts and plain HTTP,
- * and promotes a non-local HTTPS global candidate if `APP_URL` was omitted or accidentally
- * left pointing at localhost.
+ * 1. `APP_URL`
+ * 2. `NEXT_PUBLIC_SITE_URL`
+ * 3. `RENDER_EXTERNAL_URL`
+ * 4. `requestOrigin` (forwarded HTTPS host from an active HTTP request)
  */
 export function getAppBaseUrl(requestOrigin?: string | null): string {
   const primaryAppUrl = process.env.APP_URL?.trim();
@@ -201,8 +190,6 @@ export function getAppBaseUrl(requestOrigin?: string | null): string {
     try {
       return validateCandidateBaseUrl(primaryAppUrl);
     } catch (primaryError) {
-      // In production, if APP_URL was accidentally left at localhost while a
-      // valid non-local HTTPS global URL is available, prefer the global URL.
       if (process.env.NODE_ENV === "production") {
         for (const candidate of fallbackCandidates) {
           try {
@@ -256,22 +243,61 @@ function isRetryableStatus(statusCode: number | undefined): boolean {
   );
 }
 
+function classifyResendError(
+  message: string,
+  statusCode: number | undefined
+): EmailErrorCode {
+  const lowerMsg = message.toLowerCase();
+  if (
+    lowerMsg.includes("verify a domain") ||
+    lowerMsg.includes("only send testing emails") ||
+    lowerMsg.includes("not verified")
+  ) {
+    return "DOMAIN_NOT_VERIFIED";
+  }
+
+  if (
+    statusCode === 422 ||
+    (lowerMsg.includes("invalid") &&
+      (lowerMsg.includes("recipient") ||
+        lowerMsg.includes("email") ||
+        lowerMsg.includes("`to`")))
+  ) {
+    return "INVALID_RECIPIENT";
+  }
+
+  return "PROVIDER_ERROR";
+}
+
 async function sleep(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isTestEmailBypassed(): boolean {
+  return (
+    process.env.NODE_ENV === "test" && process.env.ZYRA_TEST_USE_RESEND !== "1"
+  );
 }
 
 export async function sendTransactionalEmail(
   input: SendEmailInput
 ): Promise<EmailDeliveryResult> {
-  if (
-    process.env.NODE_ENV === "test" &&
-    process.env.ZYRA_TEST_USE_RESEND !== "1"
-  ) {
+  if (isTestEmailBypassed()) {
     return {
       sent: false,
       emailId: null,
       skippedReason: "Test environment",
       errorCode: "TEST_MODE",
+    };
+  }
+
+  const recipient = input.to.trim();
+  if (!EMAIL_ADDRESS_REGEX.test(recipient)) {
+    return {
+      sent: false,
+      emailId: null,
+      skippedReason: "Recipient email address is invalid.",
+      errorCode: "INVALID_RECIPIENT",
     };
   }
 
@@ -304,18 +330,6 @@ export async function sendTransactionalEmail(
   }
 
   const maxAttempts = 3;
-  const { recipient, isSandboxRedirect } = resolveSandboxDeliveryRecipient(
-    input.to
-  );
-  const effectiveSubject = isSandboxRedirect
-    ? `[Sandbox → ${input.to}] ${input.subject}`
-    : input.subject;
-  const effectiveHtml = isSandboxRedirect
-    ? `<div style="margin:0 auto 12px;max-width:560px;padding:10px 14px;border-radius:6px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-family:Arial,Helvetica,sans-serif;font-size:12px;"><strong>Sandbox Test Delivery:</strong> Intended recipient was <code>${escapeHtml(input.to)}</code>, routed to <code>${escapeHtml(recipient)}</code> in local development.</div>${input.html}`
-    : input.html;
-  const effectiveText = isSandboxRedirect
-    ? `[Sandbox Test Delivery: Intended for ${input.to}]\n\n${input.text}`
-    : input.text;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
@@ -323,9 +337,9 @@ export async function sendTransactionalEmail(
         {
           from,
           to: [recipient],
-          subject: effectiveSubject,
-          html: effectiveHtml,
-          text: effectiveText,
+          subject: input.subject,
+          html: input.html,
+          text: input.text,
           tags: input.tags,
         },
         {
@@ -356,18 +370,11 @@ export async function sendTransactionalEmail(
       console.error(
         `[email] Failed to send "${input.subject}": ${error.name} - ${error.message}`
       );
-      const lowerMsg = error.message.toLowerCase();
-      const isDomainRestriction =
-        lowerMsg.includes("verify a domain") ||
-        lowerMsg.includes("only send testing emails") ||
-        lowerMsg.includes("not verified");
       return {
         sent: false,
         emailId: null,
         skippedReason: error.message,
-        errorCode: isDomainRestriction
-          ? "DOMAIN_NOT_VERIFIED"
-          : "PROVIDER_ERROR",
+        errorCode: classifyResendError(error.message, statusCode),
       };
     } catch (err) {
       if (attempt < maxAttempts) {
@@ -480,10 +487,32 @@ export async function sendAccountInvitationEmail(params: {
   tokenRecordId: string;
   requestOrigin?: string | null;
 }): Promise<EmailDeliveryResult> {
-  const setupUrl = buildResetPasswordUrl(params.inviteToken, {
-    mode: "invite",
-    requestOrigin: params.requestOrigin,
-  });
+  if (isTestEmailBypassed()) {
+    return {
+      sent: false,
+      emailId: null,
+      skippedReason: "Test environment",
+      errorCode: "TEST_MODE",
+    };
+  }
+
+  let setupUrl: string;
+  try {
+    setupUrl = buildResetPasswordUrl(params.inviteToken, {
+      mode: "invite",
+      requestOrigin: params.requestOrigin,
+    });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Invalid APP_URL configuration.";
+    console.error(`[email] Invitation URL generation failed: ${message}`);
+    return {
+      sent: false,
+      emailId: null,
+      skippedReason: message,
+      errorCode: "INVALID_APP_URL",
+    };
+  }
 
   const safeRole = escapeHtml(params.roleLabel);
   const safeDept = escapeHtml(params.departmentLabel);
@@ -543,9 +572,31 @@ export async function sendPasswordResetEmail(params: {
   tokenRecordId: string;
   requestOrigin?: string | null;
 }): Promise<EmailDeliveryResult> {
-  const resetUrl = buildResetPasswordUrl(params.resetToken, {
-    requestOrigin: params.requestOrigin,
-  });
+  if (isTestEmailBypassed()) {
+    return {
+      sent: false,
+      emailId: null,
+      skippedReason: "Test environment",
+      errorCode: "TEST_MODE",
+    };
+  }
+
+  let resetUrl: string;
+  try {
+    resetUrl = buildResetPasswordUrl(params.resetToken, {
+      requestOrigin: params.requestOrigin,
+    });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Invalid APP_URL configuration.";
+    console.error(`[email] Password reset URL generation failed: ${message}`);
+    return {
+      sent: false,
+      emailId: null,
+      skippedReason: message,
+      errorCode: "INVALID_APP_URL",
+    };
+  }
 
   const html = buildBrandedEmailShell({
     preheader:
