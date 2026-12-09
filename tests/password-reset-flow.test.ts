@@ -19,8 +19,10 @@ import { POST as forgotPasswordPost } from "@/app/api/auth/forgot-password/route
 import { POST as resetPasswordPost } from "@/app/api/auth/reset-password/route";
 import { prisma } from "@/lib/prisma";
 import { clearRateLimit } from "@/lib/rate-limit";
+import { AuthActor } from "@/lib/rbac";
 import { hashPassword, hashToken } from "@/lib/security";
 import { loginWithPassword } from "@/services/auth-service";
+import { createUser, resendUserInvitation } from "@/services/user-service";
 
 const RUN_TAG = `pwreset-${Date.now()}`;
 const TEST_EMAIL = `${RUN_TAG}@zyra-test.internal`;
@@ -217,7 +219,7 @@ describe("Password Reset & Email Delivery Integration (Mocked Resend)", () => {
     expect(reuseRes.status).toBe(400);
 
     // Old password no longer works; new password works
-    clearRateLimit(`login:email:${TEST_EMAIL}`);
+    clearRateLimit(`login:account:${TEST_EMAIL}`);
     clearRateLimit("login:ip:127.0.0.1");
     await expect(
       loginWithPassword({
@@ -312,5 +314,63 @@ describe("Password Reset & Email Delivery Integration (Mocked Resend)", () => {
     );
     expect(limited.status).toBe(429);
     clearRateLimit("reset:ip:203.0.113.30");
+  });
+
+  test("Resending invite rotates unused invite token, delivers via mocked Resend, and rejects already-activated accounts", async () => {
+    const adminActor: AuthActor = {
+      id: userId,
+      employeeId: null,
+      name: "Test Admin",
+      email: "admin-actor@zyra-test.internal",
+      role: UserRole.ADMIN,
+      department: null,
+      jobTitle: "Administrator",
+      managerId: null,
+      isActive: true,
+    };
+
+    const pendingEmail = `pending-${RUN_TAG}@zyra-test.internal`;
+    sendMock.mockResolvedValueOnce({
+      data: null,
+      error: {
+        name: "validation_error",
+        message: "Domain not verified",
+        statusCode: 403,
+      },
+    });
+
+    const created = await createUser(adminActor, {
+      name: "Pending Manager",
+      email: pendingEmail,
+      role: UserRole.FINANCE_MANAGER,
+      department: Department.FINANCE,
+      jobTitle: "Finance Lead",
+    });
+
+    expect(created.invitationEmailSent).toBe(false);
+    expect(created.invitationEmailError).toContain("Domain not verified");
+
+    try {
+      sendMock.mockResolvedValueOnce({
+        data: { id: "invite_resent_1" },
+        error: null,
+      });
+
+      const resent = await resendUserInvitation(adminActor, created.user.id);
+      expect(resent.sent).toBe(true);
+      expect(resent.emailId).toBe("invite_resent_1");
+
+      // Already-activated account cannot resend invite
+      await expect(resendUserInvitation(adminActor, userId)).rejects.toMatchObject({
+        statusCode: 400,
+        code: "INVITE_ALREADY_ACCEPTED",
+      });
+    } finally {
+      await prisma.auditLog.deleteMany({
+        where: { OR: [{ actorId: created.user.id }, { targetId: created.user.id }] },
+      });
+      await prisma.passwordResetToken.deleteMany({ where: { userId: created.user.id } });
+      await prisma.user.deleteMany({ where: { id: created.user.id } });
+    }
   });
 });

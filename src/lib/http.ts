@@ -89,6 +89,20 @@ export function handleRouteError(error: unknown): NextResponse {
     }
   }
 
+  if (error instanceof Prisma.PrismaClientInitializationError) {
+    console.error("[api] Database initialization error:", error.message);
+    return NextResponse.json(
+      {
+        error: {
+          code: "DATABASE_UNAVAILABLE",
+          message:
+            "Unable to reach the PostgreSQL database. Check your network/DNS connection and try again.",
+        },
+      },
+      { status: 503 }
+    );
+  }
+
   console.error("[api] Unhandled route error:", error);
   return NextResponse.json(
     {

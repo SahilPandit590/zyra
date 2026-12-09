@@ -16,6 +16,7 @@ import {
   buildResetPasswordUrl,
   getAppBaseUrl,
   getEmailFromAddress,
+  sendAccountInvitationEmail,
   sendPasswordResetEmail,
 } from "@/lib/email";
 
@@ -219,6 +220,44 @@ describe("email configuration, URL generation, and Resend delivery", () => {
       expect(result.emailId).toBeNull();
       expect(result.errorCode).toBe("PROVIDER_ERROR");
       expect(sendMock).toHaveBeenCalledTimes(3);
+    });
+
+    test("includes Employee ID in account invitation emails for all roles", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      process.env.APP_URL = "https://zyra-portal.onrender.com";
+      process.env.EMAIL_FROM = "Zyra Workforce <noreply@zyra-portal.example>";
+
+      sendMock.mockResolvedValueOnce({
+        data: { id: "invite_mock_456" },
+        error: null,
+      });
+
+      const result = await sendAccountInvitationEmail({
+        recipientEmail: "sahilpandit590@gmail.com",
+        recipientName: "Sahil Pandit",
+        employeeId: "SAHIL-PANDIT-0001",
+        roleLabel: "Technical Manager",
+        departmentLabel: "Technical",
+        inviteToken: "invite-token-abc",
+        tokenRecordId: "tok_inv_1",
+      });
+
+      expect(result).toEqual({
+        sent: true,
+        emailId: "invite_mock_456",
+      });
+
+      const [payload] = sendMock.mock.calls[0] as [
+        { html: string; text: string },
+      ];
+      expect(payload.html).toContain("SAHIL-PANDIT-0001");
+      expect(payload.text).toContain("SAHIL-PANDIT-0001");
+      expect(payload.html).toContain(
+        "https://zyra-portal.onrender.com/reset-password?token=invite-token-abc&amp;mode=invite"
+      );
+      expect(payload.text).toContain(
+        "https://zyra-portal.onrender.com/reset-password?token=invite-token-abc&mode=invite"
+      );
     });
   });
 });

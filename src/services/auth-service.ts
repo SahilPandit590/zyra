@@ -27,32 +27,41 @@ const RESET_MAX_ATTEMPTS = 5;
 const RESET_WINDOW_MS = 15 * 60 * 1000;
 
 export async function loginWithPassword(params: {
-  email: string;
+  email?: string;
+  employeeId?: string;
   password: string;
   rememberMe: boolean;
   ipAddress: string;
 }) {
-  const email = params.email.trim().toLowerCase();
+  const email = params.email?.trim().toLowerCase() || undefined;
+  const employeeId = params.employeeId?.trim().toUpperCase() || undefined;
+  const accountIdentifier = email ?? employeeId ?? "";
+
+  if (!accountIdentifier) {
+    throw new UnauthorizedError("Work email or Employee ID is required.");
+  }
+
   const ipKey = `login:ip:${params.ipAddress}`;
-  const emailKey = `login:email:${email}`;
+  const accountKey = `login:account:${accountIdentifier}`;
 
   const ipRate = checkRateLimit(ipKey, LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_MS);
   if (!ipRate.allowed) {
     throw new RateLimitError(ipRate.retryAfterSeconds);
   }
-  const emailRate = checkRateLimit(
-    emailKey,
+  const accountRate = checkRateLimit(
+    accountKey,
     LOGIN_MAX_ATTEMPTS,
     LOGIN_WINDOW_MS
   );
-  if (!emailRate.allowed) {
-    throw new RateLimitError(emailRate.retryAfterSeconds);
+  if (!accountRate.allowed) {
+    throw new RateLimitError(accountRate.retryAfterSeconds);
   }
 
   const user = await prisma.user.findUnique({
-    where: { email },
+    where: email ? { email } : { employeeId: employeeId! },
     select: {
       id: true,
+      employeeId: true,
       name: true,
       email: true,
       passwordHash: true,
@@ -66,7 +75,11 @@ export async function loginWithPassword(params: {
   });
 
   if (!user) {
-    throw new UnauthorizedError("Invalid email or password.");
+    throw new UnauthorizedError("Invalid credentials.");
+  }
+
+  if (email && employeeId && user.employeeId?.toUpperCase() !== employeeId) {
+    throw new UnauthorizedError("Invalid credentials.");
   }
 
   if (user.passwordSetAt === null) {
@@ -77,7 +90,7 @@ export async function loginWithPassword(params: {
 
   const passwordValid = await verifyPassword(params.password, user.passwordHash);
   if (!passwordValid) {
-    throw new UnauthorizedError("Invalid email or password.");
+    throw new UnauthorizedError("Invalid credentials.");
   }
 
   if (!user.isActive) {
@@ -86,7 +99,7 @@ export async function loginWithPassword(params: {
     );
   }
 
-  clearRateLimit(emailKey);
+  clearRateLimit(accountKey);
 
   const { rawToken, expiresAt } = await createSessionAndAttendance(
     user.id,

@@ -29,11 +29,26 @@ const passwordField = z
     }
   });
 
-export const loginSchema = z.object({
-  email: emailField,
-  password: z.string().min(1, "Password is required.").max(128),
-  rememberMe: z.boolean().optional().default(false),
-});
+export const loginSchema = z
+  .object({
+    email: z
+      .union([emailField, z.literal("")])
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
+    employeeId: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .max(64, "Employee ID is too long.")
+      .optional()
+      .transform((v) => (v && v.length > 0 ? v : undefined)),
+    password: z.string().min(1, "Password is required.").max(128),
+    rememberMe: z.boolean().optional().default(false),
+  })
+  .refine((data) => Boolean(data.email || data.employeeId), {
+    message: "Enter your work email or Employee ID.",
+    path: ["email"],
+  });
 
 export const forgotPasswordSchema = z.object({
   email: emailField,

@@ -14,6 +14,7 @@ export async function POST(request: NextRequest) {
 
     const result = await loginWithPassword({
       email: body.email,
+      employeeId: body.employeeId,
       password: body.password,
       rememberMe: body.rememberMe,
       ipAddress,

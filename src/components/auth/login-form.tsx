@@ -10,6 +10,7 @@ import { FormField, Input } from "@/components/ui/input";
 export function LoginForm({ signedOut }: { signedOut: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [employeeId, setEmployeeId] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -20,8 +21,8 @@ export function LoginForm({ signedOut }: { signedOut: boolean }) {
     event.preventDefault();
     setError(null);
 
-    if (!email.trim() || !password) {
-      setError("Enter both your work email and password.");
+    if ((!email.trim() && !employeeId.trim()) || !password) {
+      setError("Enter your work email or Employee ID, along with your password.");
       return;
     }
 
@@ -31,7 +32,8 @@ export function LoginForm({ signedOut }: { signedOut: boolean }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: email.trim(),
+          email: email.trim() || undefined,
+          employeeId: employeeId.trim().toUpperCase() || undefined,
           password,
           rememberMe,
         }),
@@ -76,7 +78,7 @@ export function LoginForm({ signedOut }: { signedOut: boolean }) {
         </div>
       ) : null}
 
-      <FormField id="login-email" label="Work email" required>
+      <FormField id="login-email" label="Work email">
         <Input
           id="login-email"
           type="email"
@@ -85,7 +87,25 @@ export function LoginForm({ signedOut }: { signedOut: boolean }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           disabled={submitting}
-          hasError={Boolean(error && !email.trim())}
+          hasError={Boolean(error && !email.trim() && !employeeId.trim())}
+        />
+      </FormField>
+
+      <FormField
+        id="login-employee-id"
+        label="Employee ID"
+        hint="Sign in with your Employee ID (for all roles), work email, or both."
+      >
+        <Input
+          id="login-employee-id"
+          type="text"
+          autoComplete="username"
+          placeholder="e.g. SAHIL-PANDIT-0001"
+          value={employeeId}
+          onChange={(e) => setEmployeeId(e.target.value.toUpperCase())}
+          disabled={submitting}
+          hasError={Boolean(error && !email.trim() && !employeeId.trim())}
+          className="font-mono uppercase"
         />
       </FormField>
 

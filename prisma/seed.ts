@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { UserRole } from "@prisma/client";
+import { computeNextEmployeeId, normalizeEmployeeIdPrefix } from "../src/lib/employee-id";
 import { prisma } from "../src/lib/prisma";
 import { hashPassword, validatePasswordStrength } from "../src/lib/security";
 
@@ -56,8 +57,20 @@ export async function seedInitialAdmin(): Promise<SeedAdminResult> {
   const passwordHash = await hashPassword(password);
 
   const createdAdmin = await prisma.$transaction(async (tx) => {
+    const prefix = normalizeEmployeeIdPrefix(name);
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${prefix}))`;
+    const existingWithPrefix = await tx.user.findMany({
+      where: { employeeId: { startsWith: `${prefix}-` } },
+      select: { employeeId: true },
+    });
+    const adminEmployeeId = computeNextEmployeeId(
+      name,
+      existingWithPrefix.map((row) => row.employeeId)
+    );
+
     const admin = await tx.user.create({
       data: {
+        employeeId: adminEmployeeId,
         name,
         email,
         passwordHash,

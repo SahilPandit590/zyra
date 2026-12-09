@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Eye, Plus, Search, Shield, UserCheck, UserX } from "lucide-react";
+import { Eye, Mail, Plus, Search, Shield, UserCheck, UserX } from "lucide-react";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -92,9 +92,10 @@ export function UsersWorkspace({
     department: "TECHNICAL",
   });
 
-  // Deactivate/reactivate confirm dialog
+  // Deactivate/reactivate & resend-invite state
   const [statusTarget, setStatusTarget] = useState<UserItem | null>(null);
   const [statusSubmitting, setStatusSubmitting] = useState(false);
+  const [resendingUserId, setResendingUserId] = useState<string | null>(null);
 
   const fetchUsersData = useCallback(async () => {
     const params = new URLSearchParams();
@@ -207,15 +208,23 @@ export function UsersWorkspace({
         throw new Error(json?.error?.message ?? "Failed to create account.");
       }
 
-      pushToast({
-        type: "success",
-        title: json.user.employeeId
-          ? `Account created (${json.user.employeeId})`
-          : "Account created",
-        message: json.invitationEmailSent
-          ? `Onboarding invitation sent to ${json.user.email}.`
-          : `Account created for ${json.user.email} (email delivery skipped: configure RESEND_API_KEY to send invites).`,
-      });
+      if (json.invitationEmailSent) {
+        pushToast({
+          type: "success",
+          title: json.user.employeeId
+            ? `Account created (${json.user.employeeId})`
+            : "Account created",
+          message: `Onboarding invitation sent to ${json.user.email}.`,
+        });
+      } else {
+        pushToast({
+          type: "error",
+          title: "Account created — invite email not sent",
+          message:
+            json.invitationEmailError ??
+            `Could not deliver invitation email to ${json.user.email}. Check email configuration and click Resend Invite.`,
+        });
+      }
       setCreateOpen(false);
       await loadUsers();
     } catch (err) {
@@ -266,6 +275,34 @@ export function UsersWorkspace({
       });
     } finally {
       setEditSubmitting(false);
+    }
+  }
+
+  async function handleResendInvite(u: UserItem) {
+    setResendingUserId(u.id);
+    try {
+      const res = await fetch(`/api/users/${u.id}/resend-invite`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json?.error?.message ?? "Failed to resend invitation.");
+      }
+      pushToast({
+        type: "success",
+        title: "Invitation sent",
+        message:
+          json.message ?? `Onboarding invitation sent to ${u.email}.`,
+      });
+    } catch (err) {
+      pushToast({
+        type: "error",
+        title: "Unable to send invitation",
+        message: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setResendingUserId(null);
     }
   }
 
@@ -361,7 +398,12 @@ export function UsersWorkspace({
         <div className="flex flex-col gap-1 items-start">
           <StatusBadge status={u.isActive ? "ACTIVE" : "INACTIVE"} />
           {!u.passwordSetAt ? (
-            <span className="text-[11px] text-[#D97706]">Pending invite</span>
+            <span
+              className="text-[11px] text-[#D97706]"
+              title="Account stays Pending invite until the user sets their password via the onboarding link."
+            >
+              Pending invite
+            </span>
           ) : null}
         </div>
       ),
@@ -391,6 +433,17 @@ export function UsersWorkspace({
           </Button>
           {isAdmin ? (
             <>
+              {u.isActive && !u.passwordSetAt ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={resendingUserId === u.id}
+                  onClick={() => handleResendInvite(u)}
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  Resend Invite
+                </Button>
+              ) : null}
               <Button
                 size="sm"
                 variant="outline"

@@ -627,9 +627,9 @@ export function ZyraHomepage() {
                             <rect width="100%" height="100%" fill="url(#diagram-grid)" opacity="0.7" />
                             <g className="diagram-lines" id="diagram-lines">
                                 <line className="diagram-dashed" id="dash-top" stroke="#E2E8F0" strokeWidth="1"
-                                    stroke-dasharray="4 4" />
+                                    strokeDasharray="4 4" />
                                 <line className="diagram-dashed" id="dash-bottom" stroke="#E2E8F0" strokeWidth="1"
-                                    stroke-dasharray="4 4" />
+                                    strokeDasharray="4 4" />
                                 <line className="diagram-line" data-line="software" />
                                 <line className="diagram-line" data-line="cloud" />
                                 <line className="diagram-line" data-line="network" />

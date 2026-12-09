@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { PrismaClient, UserRole } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
 import {
   computeNextEmployeeId,
   normalizeEmployeeIdPrefix,
@@ -10,9 +10,8 @@ const prisma = new PrismaClient();
 
 async function main() {
   const result = await prisma.$transaction(async (tx) => {
-    const missingEmployees = await tx.user.findMany({
+    const missingUsers = await tx.user.findMany({
       where: {
-        role: UserRole.EMPLOYEE,
         employeeId: null,
       },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -25,8 +24,8 @@ async function main() {
 
     const assigned: Array<{ id: string; email: string; employeeId: string }> = [];
 
-    for (const emp of missingEmployees) {
-      const prefix = normalizeEmployeeIdPrefix(emp.name);
+    for (const user of missingUsers) {
+      const prefix = normalizeEmployeeIdPrefix(user.name);
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${prefix}))`;
 
       const existingWithPrefix = await tx.user.findMany({
@@ -41,28 +40,25 @@ async function main() {
       });
 
       const nextEmployeeId = computeNextEmployeeId(
-        emp.name,
+        user.name,
         existingWithPrefix.map((row) => row.employeeId)
       );
 
       await tx.user.update({
-        where: { id: emp.id },
+        where: { id: user.id },
         data: { employeeId: nextEmployeeId },
       });
 
       assigned.push({
-        id: emp.id,
-        email: emp.email,
+        id: user.id,
+        email: user.email,
         employeeId: nextEmployeeId,
       });
     }
 
-    const totalEmployees = await tx.user.count({
-      where: { role: UserRole.EMPLOYEE },
-    });
-    const employeesWithId = await tx.user.count({
+    const totalUsers = await tx.user.count();
+    const usersWithId = await tx.user.count({
       where: {
-        role: UserRole.EMPLOYEE,
         employeeId: { not: null },
       },
     });
@@ -70,16 +66,16 @@ async function main() {
     return {
       backfilledCount: assigned.length,
       assigned,
-      totalEmployees,
-      employeesWithId,
+      totalUsers,
+      usersWithId,
     };
   }, TX_OPTIONS);
 
   console.log(JSON.stringify(result, null, 2));
 
-  if (result.totalEmployees !== result.employeesWithId) {
+  if (result.totalUsers !== result.usersWithId) {
     throw new Error(
-      `Verification failed: ${result.employeesWithId}/${result.totalEmployees} employees have an employeeId.`
+      `Verification failed: ${result.usersWithId}/${result.totalUsers} users have an employeeId.`
     );
   }
 }

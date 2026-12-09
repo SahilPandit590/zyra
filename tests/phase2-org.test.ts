@@ -270,7 +270,7 @@ describe("Phase 2 — Organization Hierarchy, RBAC & Audit Logging", () => {
     const empPassword = "EmployeePass!2026";
     await setPasswordDirectlyForTest(techEmployeeActor.id, empPassword);
 
-    clearRateLimit(`login:email:${techEmployeeActor.email}`);
+    clearRateLimit(`login:account:${techEmployeeActor.email}`);
     clearRateLimit("login:ip:127.0.0.1");
 
     // Active user can log in
@@ -359,8 +359,20 @@ describe("Phase 2 — Organization Hierarchy, RBAC & Audit Logging", () => {
       jobTitle: "Operations Lead",
     });
     createdUserIds.push(mgrRes.user.id);
-    // Managers remain nullable for employeeId
-    expect(mgrRes.user.employeeId).toBeNull();
+    // All roles (including managers & admins) receive an Employee ID
+    expect(mgrRes.user.employeeId).toMatch(/^OPE-MANAGER-\d{4}$/);
+
+    // Manager can sign in using their Employee ID
+    await setPasswordDirectlyForTest(mgrRes.user.id, "MgrPass!2026");
+    clearRateLimit(`login:account:${mgrRes.user.employeeId}`);
+    clearRateLimit("login:ip:127.0.0.1");
+    const mgrLogin = await loginWithPassword({
+      employeeId: mgrRes.user.employeeId!,
+      password: "MgrPass!2026",
+      rememberMe: false,
+      ipAddress: "127.0.0.1",
+    });
+    expect(mgrLogin.user.id).toBe(mgrRes.user.id);
 
     // Normalized uppercase FIRSTNAME-LASTNAME-0001 format
     const sahil = await createUser(adminActor, {

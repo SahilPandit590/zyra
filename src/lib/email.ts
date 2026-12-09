@@ -440,6 +440,7 @@ function buildBrandedEmailShell(options: {
 export async function sendAccountInvitationEmail(params: {
   recipientEmail: string;
   recipientName: string;
+  employeeId?: string | null;
   roleLabel: string;
   departmentLabel: string;
   inviteToken: string;
@@ -449,16 +450,24 @@ export async function sendAccountInvitationEmail(params: {
 
   const safeRole = escapeHtml(params.roleLabel);
   const safeDept = escapeHtml(params.departmentLabel);
+  const safeEmployeeId = params.employeeId ? escapeHtml(params.employeeId) : null;
+
+  const bodyParagraphs = [
+    `An administrator has provisioned your Zyra Workforce account as <strong>${safeRole}</strong> (${safeDept}).`,
+    ...(safeEmployeeId
+      ? [
+          `<span style="display:inline-block;padding:10px 14px;border-radius:6px;background-color:#F8FAFC;border:1px solid #CBD5E1;font-size:14px;color:#0F172A;">Your Employee ID: <strong style="font-family:monospace;letter-spacing:0.03em;color:#1F3A5F;">${safeEmployeeId}</strong></span><br /><span style="display:inline-block;margin-top:6px;font-size:13px;color:#475569;">Use your work email or Employee ID alongside your password to sign in once activated.</span>`,
+        ]
+      : []),
+    "Complete onboarding by setting your password using the button below. This link will expire in <strong>48 hours</strong> and can only be used once.",
+  ];
 
   const html = buildBrandedEmailShell({
     preheader:
       "Activate your Zyra Workforce account by setting a password within 48 hours.",
     heading: "Activate your Zyra Workforce account",
     greeting: `Hello ${params.recipientName},`,
-    bodyParagraphs: [
-      `An administrator has provisioned your Zyra Workforce account as <strong>${safeRole}</strong> (${safeDept}).`,
-      "Complete onboarding by setting your password using the button below. This link will expire in <strong>48 hours</strong> and can only be used once.",
-    ],
+    bodyParagraphs,
     ctaLabel: "Set Password & Activate Account",
     ctaUrl: setupUrl,
     footerNotice:
@@ -471,7 +480,8 @@ export async function sendAccountInvitationEmail(params: {
     `Hello ${params.recipientName},`,
     "",
     `An administrator has created your account as ${params.roleLabel} (${params.departmentLabel}).`,
-    "Complete onboarding by setting your password using the secure link below.",
+    ...(params.employeeId ? [`Your Employee ID: ${params.employeeId}`] : []),
+    "Complete onboarding by setting your password using the secure link below (use your work email or Employee ID to sign in once activated).",
     "Security notice: This link expires in 48 hours and can only be used once.",
     "",
     setupUrl,

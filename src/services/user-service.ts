@@ -332,10 +332,7 @@ export async function createUser(
       );
     }
 
-    const allocatedEmployeeId =
-      input.role === UserRole.EMPLOYEE
-        ? await allocateUniqueEmployeeId(tx, input.name)
-        : null;
+    const allocatedEmployeeId = await allocateUniqueEmployeeId(tx, input.name);
 
     const user = await tx.user.create({
       data: {
@@ -399,10 +396,12 @@ export async function createUser(
   }, TX_OPTIONS);
 
   let invitationEmailSent = false;
+  let invitationEmailError: string | null = null;
   try {
     const emailResult = await sendAccountInvitationEmail({
       recipientEmail: createdUser.email,
       recipientName: createdUser.name,
+      employeeId: createdUser.employeeId,
       roleLabel: ROLE_LABELS[createdUser.role],
       departmentLabel: createdUser.department
         ? DEPARTMENT_LABELS[createdUser.department]
@@ -411,15 +410,22 @@ export async function createUser(
       tokenRecordId: tokenId,
     });
     invitationEmailSent = emailResult.sent;
+    if (!emailResult.sent && emailResult.errorCode !== "TEST_MODE") {
+      invitationEmailError =
+        emailResult.skippedReason ?? "Failed to send onboarding invitation email.";
+    }
   } catch (error) {
-    const reason =
+    invitationEmailError =
       error instanceof Error ? error.message : "Email delivery failed.";
-    console.warn(`[email] Invitation email skipped during user creation: ${reason}`);
+    console.warn(
+      `[email] Invitation email skipped during user creation: ${invitationEmailError}`
+    );
   }
 
   return {
     user: createdUser,
     invitationEmailSent,
+    invitationEmailError,
   };
 }
 
@@ -635,12 +641,10 @@ export async function updateUser(
     }
 
     // Preserve existing employeeId (immutable even if name changes);
-    // only allocate if an account without an ID transitions into EMPLOYEE role.
+    // only allocate if an account somehow lacks an Employee ID.
     const nextEmployeeId =
       existing.employeeId ??
-      (nextRole === UserRole.EMPLOYEE
-        ? await allocateUniqueEmployeeId(tx, input.name ?? existing.name)
-        : null);
+      (await allocateUniqueEmployeeId(tx, input.name ?? existing.name));
 
     const updated = await tx.user.update({
       where: { id: existing.id },
@@ -845,4 +849,120 @@ export async function listDepartmentsSummary(actor: AuthActor) {
       projectCount: projects,
     };
   });
+}
+
+export async function resendUserInvitation(
+  actor: AuthActor,
+  targetUserId: string,
+  ipAddress?: string | null
+) {
+  requireAdmin(actor);
+
+  const rawInviteToken = generateSecureToken(32);
+  const inviteTokenHash = hashToken(rawInviteToken);
+  const inviteExpiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+  const now = new Date();
+
+  const { user, tokenId } = await prisma.$transaction(async (tx) => {
+    const existing = await tx.user.findUnique({
+      where: { id: targetUserId },
+      select: {
+        id: true,
+        employeeId: true,
+        name: true,
+        email: true,
+        role: true,
+        department: true,
+        isActive: true,
+        passwordSetAt: true,
+      },
+    });
+
+    if (!existing) {
+      throw new NotFoundError("User not found.");
+    }
+
+    if (!existing.isActive) {
+      throw new AppError(
+        "Cannot send an invitation to a deactivated account. Reactivate the account first.",
+        400,
+        "USER_INACTIVE"
+      );
+    }
+
+    if (existing.passwordSetAt !== null) {
+      throw new AppError(
+        "This account has already set a password and completed onboarding.",
+        400,
+        "INVITE_ALREADY_ACCEPTED"
+      );
+    }
+
+    await tx.passwordResetToken.updateMany({
+      where: {
+        userId: existing.id,
+        purpose: TokenPurpose.ACCOUNT_INVITE,
+        usedAt: null,
+      },
+      data: {
+        usedAt: now,
+      },
+    });
+
+    const tokenRecord = await tx.passwordResetToken.create({
+      data: {
+        userId: existing.id,
+        tokenHash: inviteTokenHash,
+        purpose: TokenPurpose.ACCOUNT_INVITE,
+        expiresAt: inviteExpiresAt,
+      },
+      select: { id: true },
+    });
+
+    await writeAuditLog(
+      {
+        actorId: actor.id,
+        action: "USER_INVITE_RESENT",
+        targetType: "USER",
+        targetId: existing.id,
+        metadata: {
+          email: existing.email,
+          role: existing.role,
+          department: existing.department,
+        },
+        ipAddress,
+      },
+      tx
+    );
+
+    return { user: existing, tokenId: tokenRecord.id };
+  }, TX_OPTIONS);
+
+  const emailResult = await sendAccountInvitationEmail({
+    recipientEmail: user.email,
+    recipientName: user.name,
+    employeeId: user.employeeId,
+    roleLabel: ROLE_LABELS[user.role],
+    departmentLabel: user.department
+      ? DEPARTMENT_LABELS[user.department]
+      : "Organization",
+    inviteToken: rawInviteToken,
+    tokenRecordId: tokenId,
+  });
+
+  if (!emailResult.sent && emailResult.errorCode !== "TEST_MODE") {
+    throw new AppError(
+      emailResult.skippedReason ??
+        "Unable to send invitation email right now.",
+      502,
+      emailResult.errorCode ?? "EMAIL_DELIVERY_FAILED"
+    );
+  }
+
+  return {
+    userId: user.id,
+    email: user.email,
+    sent: emailResult.sent,
+    emailId: emailResult.emailId,
+  };
 }

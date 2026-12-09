@@ -197,7 +197,7 @@ describe("Phases 3–5 & 7 — Auth, Tasks, Projects, Attendance, Work Sessions 
   });
 
   test("Session login, concurrent sessions, duplicate attendance prevention, and logout duration", async () => {
-    clearRateLimit(`login:email:${techEmp.email}`);
+    clearRateLimit(`login:account:${techEmp.email}`);
     clearRateLimit("login:ip:127.0.0.1");
 
     // 1. First login creates Session + linked AttendanceSession
@@ -265,7 +265,7 @@ describe("Phases 3–5 & 7 — Auth, Tasks, Projects, Attendance, Work Sessions 
   });
 
   test("Expired sessions, account deactivation, RBAC attendance filters, and CSV export", async () => {
-    clearRateLimit(`login:email:${techEmp.email}`);
+    clearRateLimit(`login:account:${techEmp.email}`);
     clearRateLimit("login:ip:127.0.0.1");
 
     // 1. Expired session closes stale attendance record and is not shown active
