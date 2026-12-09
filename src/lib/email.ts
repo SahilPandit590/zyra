@@ -130,21 +130,7 @@ export function resolveSandboxDeliveryRecipient(intendedTo: string): {
   };
 }
 
-/**
- * Validates and normalizes `APP_URL` without falling back to localhost.
- * In production (`NODE_ENV=production`), rejects localhost/loopback hosts
- * and requires HTTPS so password reset links cannot point to localhost.
- */
-export function getAppBaseUrl(): string {
-  const raw = process.env.APP_URL?.trim();
-  if (!raw) {
-    throw new AppError(
-      "APP_URL environment variable is required to generate application links.",
-      500,
-      "INVALID_APP_URL"
-    );
-  }
-
+function validateCandidateBaseUrl(raw: string): string {
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -194,11 +180,60 @@ export function getAppBaseUrl(): string {
   return `${parsed.origin}${cleanPath}`;
 }
 
+/**
+ * Validates and resolves the global application base URL for invites & password resets:
+ * 1. `APP_URL` (explicit configured frontend URL)
+ * 2. `NEXT_PUBLIC_SITE_URL` (global site URL)
+ * 3. `RENDER_EXTERNAL_URL` (Render automatic external URL)
+ * 4. `requestOrigin` (forwarded HTTPS host from an active request)
+ *
+ * In production (`NODE_ENV=production`), rejects localhost/loopback hosts and plain HTTP,
+ * and promotes a non-local HTTPS global candidate if `APP_URL` was omitted or accidentally
+ * left pointing at localhost.
+ */
+export function getAppBaseUrl(requestOrigin?: string | null): string {
+  const primaryAppUrl = process.env.APP_URL?.trim();
+  const fallbackCandidates = [
+    process.env.NEXT_PUBLIC_SITE_URL?.trim(),
+    process.env.RENDER_EXTERNAL_URL?.trim(),
+    requestOrigin?.trim(),
+  ].filter((v): v is string => Boolean(v));
+
+  if (primaryAppUrl) {
+    try {
+      return validateCandidateBaseUrl(primaryAppUrl);
+    } catch (primaryError) {
+      // In production, if APP_URL was accidentally left at localhost while a
+      // valid non-local HTTPS global URL is available, prefer the global URL.
+      if (process.env.NODE_ENV === "production") {
+        for (const candidate of fallbackCandidates) {
+          try {
+            return validateCandidateBaseUrl(candidate);
+          } catch {
+            // Try next global candidate
+          }
+        }
+      }
+      throw primaryError;
+    }
+  }
+
+  for (const candidate of fallbackCandidates) {
+    return validateCandidateBaseUrl(candidate);
+  }
+
+  throw new AppError(
+    "APP_URL environment variable is required to generate application links.",
+    500,
+    "INVALID_APP_URL"
+  );
+}
+
 export function buildResetPasswordUrl(
   token: string,
-  options?: { mode?: "invite" }
+  options?: { mode?: "invite"; baseUrl?: string; requestOrigin?: string | null }
 ): string {
-  const baseUrl = getAppBaseUrl();
+  const baseUrl = options?.baseUrl ?? getAppBaseUrl(options?.requestOrigin);
   const targetUrl = new URL("reset-password", `${baseUrl}/`);
   targetUrl.searchParams.set("token", token);
   if (options?.mode === "invite") {
@@ -445,8 +480,12 @@ export async function sendAccountInvitationEmail(params: {
   departmentLabel: string;
   inviteToken: string;
   tokenRecordId: string;
+  requestOrigin?: string | null;
 }): Promise<EmailDeliveryResult> {
-  const setupUrl = buildResetPasswordUrl(params.inviteToken, { mode: "invite" });
+  const setupUrl = buildResetPasswordUrl(params.inviteToken, {
+    mode: "invite",
+    requestOrigin: params.requestOrigin,
+  });
 
   const safeRole = escapeHtml(params.roleLabel);
   const safeDept = escapeHtml(params.departmentLabel);
@@ -504,8 +543,11 @@ export async function sendPasswordResetEmail(params: {
   recipientName: string;
   resetToken: string;
   tokenRecordId: string;
+  requestOrigin?: string | null;
 }): Promise<EmailDeliveryResult> {
-  const resetUrl = buildResetPasswordUrl(params.resetToken);
+  const resetUrl = buildResetPasswordUrl(params.resetToken, {
+    requestOrigin: params.requestOrigin,
+  });
 
   const html = buildBrandedEmailShell({
     preheader:

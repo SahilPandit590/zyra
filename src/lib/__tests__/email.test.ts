@@ -22,6 +22,8 @@ import {
 
 describe("email configuration, URL generation, and Resend delivery", () => {
   const origAppUrl = process.env.APP_URL;
+  const origSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  const origRenderUrl = process.env.RENDER_EXTERNAL_URL;
   const origEmailFrom = process.env.EMAIL_FROM;
   const origLegacyFrom = process.env.RESEND_FROM_EMAIL;
   const origResendKey = process.env.RESEND_API_KEY;
@@ -32,6 +34,8 @@ describe("email configuration, URL generation, and Resend delivery", () => {
     vi.clearAllMocks();
     process.env.ZYRA_TEST_USE_RESEND = "1";
     process.env.RESEND_API_KEY = "re_test_mock_key_123456";
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+    delete process.env.RENDER_EXTERNAL_URL;
     delete process.env.RESEND_FROM_EMAIL;
     delete process.env.RESEND_SANDBOX_TO;
   });
@@ -39,6 +43,8 @@ describe("email configuration, URL generation, and Resend delivery", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     process.env.APP_URL = origAppUrl;
+    process.env.NEXT_PUBLIC_SITE_URL = origSiteUrl;
+    process.env.RENDER_EXTERNAL_URL = origRenderUrl;
     process.env.EMAIL_FROM = origEmailFrom;
     process.env.RESEND_FROM_EMAIL = origLegacyFrom;
     process.env.RESEND_API_KEY = origResendKey;
@@ -101,6 +107,40 @@ describe("email configuration, URL generation, and Resend delivery", () => {
 
       process.env.APP_URL = "http://your-frontend.onrender.com";
       expect(() => getAppBaseUrl()).toThrow(/https/i);
+    });
+
+    test("resolves global URL from NEXT_PUBLIC_SITE_URL, RENDER_EXTERNAL_URL, or requestOrigin for production invites", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      delete process.env.APP_URL;
+      process.env.NEXT_PUBLIC_SITE_URL = "https://zyra-global.onrender.com/";
+      expect(getAppBaseUrl()).toBe("https://zyra-global.onrender.com");
+
+      delete process.env.NEXT_PUBLIC_SITE_URL;
+      process.env.RENDER_EXTERNAL_URL = "https://zyra-svc.onrender.com";
+      expect(getAppBaseUrl()).toBe("https://zyra-svc.onrender.com");
+
+      // Even if APP_URL was accidentally left at localhost in production, a live
+      // HTTPS request origin promotes cleanly to the global URL for invites.
+      delete process.env.RENDER_EXTERNAL_URL;
+      process.env.APP_URL = "http://localhost:3000";
+      process.env.EMAIL_FROM = "Zyra Workforce <noreply@zyra-portal.example>";
+      sendMock.mockResolvedValueOnce({ data: { id: "inv_global_1" }, error: null });
+
+      const res = await sendAccountInvitationEmail({
+        recipientEmail: "mgr@zyra-portal.example",
+        recipientName: "Global Mgr",
+        employeeId: "GLOBAL-MGR-0001",
+        roleLabel: "Technical Manager",
+        departmentLabel: "Technical",
+        inviteToken: "global-tok-123",
+        tokenRecordId: "tok_global_1",
+        requestOrigin: "https://app.zyra-enterprise.com",
+      });
+      expect(res.sent).toBe(true);
+      const [payload] = sendMock.mock.calls[0] as [{ text: string }];
+      expect(payload.text).toContain(
+        "https://app.zyra-enterprise.com/reset-password?token=global-tok-123&mode=invite"
+      );
     });
   });
 

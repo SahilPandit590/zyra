@@ -252,7 +252,8 @@ async function resolveAndValidateEmployeeManager(
 export async function createUser(
   actor: AuthActor,
   input: CreateUserInput,
-  ipAddress?: string | null
+  ipAddress?: string | null,
+  requestOrigin?: string | null
 ) {
   requireAdmin(actor);
 
@@ -408,6 +409,7 @@ export async function createUser(
         : "Organization",
       inviteToken: rawInviteToken,
       tokenRecordId: tokenId,
+      requestOrigin,
     });
     invitationEmailSent = emailResult.sent;
     if (!emailResult.sent && emailResult.errorCode !== "TEST_MODE") {
@@ -854,7 +856,8 @@ export async function listDepartmentsSummary(actor: AuthActor) {
 export async function resendUserInvitation(
   actor: AuthActor,
   targetUserId: string,
-  ipAddress?: string | null
+  ipAddress?: string | null,
+  requestOrigin?: string | null
 ) {
   requireAdmin(actor);
 
@@ -948,6 +951,7 @@ export async function resendUserInvitation(
       : "Organization",
     inviteToken: rawInviteToken,
     tokenRecordId: tokenId,
+    requestOrigin,
   });
 
   if (!emailResult.sent && emailResult.errorCode !== "TEST_MODE") {

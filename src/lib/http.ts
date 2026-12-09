@@ -4,6 +4,37 @@ import { NextRequest, NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { AppError, RateLimitError } from "./errors";
 
+export function getRequestOrigin(request: NextRequest): string | null {
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim();
+  const host = forwardedHost || request.headers.get("host")?.trim();
+  if (host) {
+    const forwardedProto = request.headers
+      .get("x-forwarded-proto")
+      ?.split(",")[0]
+      ?.trim()
+      .toLowerCase();
+    const proto =
+      forwardedProto === "https" || forwardedProto === "http"
+        ? forwardedProto
+        : request.nextUrl.protocol.replace(":", "").toLowerCase() || "https";
+    return `${proto}://${host}`;
+  }
+
+  const origin = request.headers.get("origin")?.trim();
+  if (origin) {
+    try {
+      return new URL(origin).origin;
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
+}
+
 export async function parseJsonBody<T>(
   request: NextRequest,
   schema: { safeParse: (data: unknown) => { success: true; data: T } | { success: false; error: ZodError } }

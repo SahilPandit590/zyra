@@ -151,7 +151,8 @@ export async function logoutSession(
 
 export async function requestPasswordReset(
   emailInput: string,
-  ipAddress: string
+  ipAddress: string,
+  requestOrigin?: string | null
 ): Promise<EmailDeliveryResult | null> {
   const email = emailInput.trim().toLowerCase();
 
@@ -234,6 +235,7 @@ export async function requestPasswordReset(
     recipientName: user.name,
     resetToken: rawResetToken,
     tokenRecordId: tokenRecord.id,
+    requestOrigin,
   });
 }
 

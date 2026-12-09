@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { assertSameOrigin } from "@/lib/csrf";
-import { handleRouteError, parseJsonBody } from "@/lib/http";
+import { getRequestOrigin, handleRouteError, parseJsonBody } from "@/lib/http";
 import { getClientIpFromHeaders } from "@/lib/rate-limit";
 import { forgotPasswordSchema } from "@/lib/validations";
 import { requestPasswordReset } from "@/services/auth-service";
@@ -11,7 +11,11 @@ export async function POST(request: NextRequest) {
     const body = await parseJsonBody(request, forgotPasswordSchema);
     const ipAddress = getClientIpFromHeaders(request.headers);
 
-    const delivery = await requestPasswordReset(body.email, ipAddress);
+    const delivery = await requestPasswordReset(
+      body.email,
+      ipAddress,
+      getRequestOrigin(request)
+    );
 
     if (delivery && !delivery.sent && delivery.errorCode !== "TEST_MODE") {
       const errorMessage =

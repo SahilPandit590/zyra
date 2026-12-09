@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { assertSameOrigin } from "@/lib/csrf";
 import { AppError } from "@/lib/errors";
-import { handleRouteError, parseJsonBody } from "@/lib/http";
+import { getRequestOrigin, handleRouteError, parseJsonBody } from "@/lib/http";
 import { getClientIpFromHeaders } from "@/lib/rate-limit";
 import { createUserSchema } from "@/lib/validations";
 import { createUser, listUsers } from "@/services/user-service";
@@ -64,8 +64,9 @@ export async function POST(request: NextRequest) {
     const auth = await requireAuth();
     const body = await parseJsonBody(request, createUserSchema);
     const ipAddress = getClientIpFromHeaders(request.headers);
+    const requestOrigin = getRequestOrigin(request);
 
-    const result = await createUser(auth.user, body, ipAddress);
+    const result = await createUser(auth.user, body, ipAddress, requestOrigin);
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     return handleRouteError(error);

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import { assertSameOrigin } from "@/lib/csrf";
 import { RateLimitError } from "@/lib/errors";
-import { handleRouteError } from "@/lib/http";
+import { getRequestOrigin, handleRouteError } from "@/lib/http";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { resendUserInvitation } from "@/services/user-service";
 
@@ -25,7 +25,12 @@ export async function POST(
       throw new RateLimitError(rate.retryAfterSeconds);
     }
 
-    const result = await resendUserInvitation(auth.user, id, ipAddress);
+    const result = await resendUserInvitation(
+      auth.user,
+      id,
+      ipAddress,
+      getRequestOrigin(request)
+    );
     return NextResponse.json({
       ok: true,
       message: `Onboarding invitation sent to ${result.email}.`,
