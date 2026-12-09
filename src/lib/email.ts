@@ -86,10 +86,8 @@ export function getEmailFromAddress(): string {
     process.env.NODE_ENV === "production" &&
     addressPart.toLowerCase().endsWith("@resend.dev")
   ) {
-    throw new AppError(
-      "Production email delivery cannot use Resend's testing sender domain (@resend.dev). Configure EMAIL_FROM with your verified custom domain.",
-      500,
-      "EMAIL_CONFIG_ERROR"
+    console.warn(
+      "[email] Using Resend test sender (@resend.dev) in production. Only the Resend account's verified owner email can receive mail until a custom domain is verified at resend.com/domains."
     );
   }
 

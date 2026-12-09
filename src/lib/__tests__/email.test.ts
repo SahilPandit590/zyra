@@ -145,7 +145,7 @@ describe("email configuration, URL generation, and Resend delivery", () => {
   });
 
   describe("EMAIL_FROM validation", () => {
-    test("rejects missing, placeholder, or @resend.dev sender in production", () => {
+    test("rejects missing, placeholder, or invalid sender and warns on @resend.dev in production", () => {
       vi.stubEnv("NODE_ENV", "production");
 
       delete process.env.EMAIL_FROM;
@@ -154,8 +154,13 @@ describe("email configuration, URL generation, and Resend delivery", () => {
       process.env.EMAIL_FROM = "Zyra Workforce <noreply@yourdomain.com>";
       expect(() => getEmailFromAddress()).toThrow(/placeholder/i);
 
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
       process.env.EMAIL_FROM = "Zyra Workforce <onboarding@resend.dev>";
-      expect(() => getEmailFromAddress()).toThrow(/resend\.dev/i);
+      expect(getEmailFromAddress()).toBe(
+        "Zyra Workforce <onboarding@resend.dev>"
+      );
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      warnSpy.mockRestore();
 
       process.env.EMAIL_FROM = "Zyra Workforce <noreply@zyra-app.example>";
       expect(getEmailFromAddress()).toBe(
